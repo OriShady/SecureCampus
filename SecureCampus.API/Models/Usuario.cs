@@ -9,6 +9,12 @@ namespace SecureCampus.API.Models
         [Key]
         public int Id { get; set; }
 
+        /// Identificador institucional (numero de control).
+        /// Lo genera el sistema: admin, JEF28xx, PRF28xx o la clave de
+        /// la carrera del alumno (SIS28xx, IND28xx, QUI28xx). No se edita.
+        [StringLength(10, ErrorMessage = "El numero de control no puede exceder los 10 caracteres.")]
+        public string? NumeroControl { get; set; }
+
         /// Obtiene o establece el nombre o nombres de pila.
         [Required(ErrorMessage = "El nombre es obligatorio.")]
         [StringLength(50, ErrorMessage = "El nombre no puede exceder los 50 caracteres.")]

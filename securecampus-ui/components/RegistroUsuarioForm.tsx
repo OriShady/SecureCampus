@@ -6,6 +6,13 @@ import { api } from "../services/api";
 interface Carrera {
     id: number;
     nombre: string;
+    clave: string;
+}
+
+// Datos que devuelve la API al registrar un usuario.
+interface UsuarioRegistrado {
+    numeroControl: string;
+    correo: string;
 }
 
 interface Departamento {
@@ -18,7 +25,6 @@ export default function RegistroUsuarioForm() {
     const [nombre, setNombre] = useState("");
     const [apellidoPaterno, setApellidoPaterno] = useState("");
     const [apellidoMaterno, setApellidoMaterno] = useState("");
-    const [correo, setCorreo] = useState("");
     const [password, setPassword] = useState("");
     const [telefono, setTelefono] = useState("");
     const [rol, setRol] = useState("0");
@@ -63,7 +69,6 @@ export default function RegistroUsuarioForm() {
                 nombre,
                 apellidoPaterno,
                 apellidoMaterno,
-                correo,
                 password,
                 telefono,
                 rol: parseInt(rol),
@@ -71,13 +76,16 @@ export default function RegistroUsuarioForm() {
                 departamentoId: (rol === "1" || rol === "3") && departamentoId !== "" ? parseInt(departamentoId) : null
             };
 
-            await api.post("/usuarios", payload);
-            setMensaje({ texto: "Registro procesado correctamente.", tipo: "exito" });
+            // El sistema genera el numero de control y el correo institucional.
+            const registrado: UsuarioRegistrado = await api.post("/usuarios", payload);
+            setMensaje({
+                texto: `Usuario registrado. Numero de control: ${registrado.numeroControl} · Correo para iniciar sesion: ${registrado.correo}`,
+                tipo: "exito"
+            });
             
             setNombre("");
             setApellidoPaterno("");
             setApellidoMaterno("");
-            setCorreo("");
             setPassword("");
             setTelefono("");
             setRol("0");
@@ -119,10 +127,9 @@ export default function RegistroUsuarioForm() {
                         <label className="block text-blue-100 text-xs font-semibold mb-1">Telefono</label>
                         <input type="text" className="w-full p-2 bg-white/5 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
                     </div>
-                    <div>
-                        <label className="block text-blue-100 text-xs font-semibold mb-1">Correo Institucional</label>
-                        <input type="email" className="w-full p-2 bg-white/5 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" value={correo} onChange={(e) => setCorreo(e.target.value)} required />
-                    </div>
+                    <p className="text-xs text-blue-200">
+                        El numero de control y el correo (@securecampus.mx) se generan automaticamente.
+                    </p>
                     <div>
                         <label className="block text-blue-100 text-xs font-semibold mb-1">Clave de Acceso Temporal</label>
                         <input type="password" className="w-full p-2 bg-white/5 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" value={password} onChange={(e) => setPassword(e.target.value)} required />
@@ -135,7 +142,6 @@ export default function RegistroUsuarioForm() {
                         }} required>
                             <option value="0">Estudiante</option>
                             <option value="1">Profesor</option>
-                            <option value="2">Administrador</option>
                             <option value="3">Jefe de Carrera</option>
                         </select>
                     </div>
@@ -146,7 +152,7 @@ export default function RegistroUsuarioForm() {
                             <select className="w-full p-2 bg-blue-900 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" value={carreraId} onChange={(e) => setCarreraId(e.target.value)} required={rol === "0"}>
                                 <option value="">Seleccione una carrera...</option>
                                 {carreras.map(c => (
-                                    <option key={c.id} value={c.id}>{c.nombre}</option>
+                                    <option key={c.id} value={c.id}>{c.clave} — {c.nombre}</option>
                                 ))}
                             </select>
                         </div>

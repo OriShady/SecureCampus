@@ -5,6 +5,7 @@ import { api } from "../services/api";
 
 interface Usuario {
     id: number;
+    numeroControl?: string | null;
     nombre: string;
     apellidoPaterno: string;
     correo: string;
@@ -68,15 +69,15 @@ export default function InscripcionesManager() {
         cargarInscripciones();
     }, [cursoSeleccionado]);
 
-    /// Ejecuta la busqueda de un estudiante mediante su identificador numerico.
+    /// Ejecuta la busqueda de un estudiante mediante su numero de control.
     const buscarAlumnoPorId = (e: React.MouseEvent) => {
         e.preventDefault();
         setMensaje({ texto: "", tipo: "" });
         
-        if (!busquedaId.trim()) return;
+        const numeroBuscado = busquedaId.trim().toUpperCase();
+        if (!numeroBuscado) return;
 
-        const idObjetivo = parseInt(busquedaId.trim(), 10);
-        const resultado = estudiantes.find(est => est.id === idObjetivo);
+        const resultado = estudiantes.find(est => est.numeroControl?.toUpperCase() === numeroBuscado);
         
         if (resultado) {
             const yaInscrito = inscripciones.some(insc => insc.estudianteId === resultado.id);
@@ -88,7 +89,7 @@ export default function InscripcionesManager() {
             setAlumnoEncontrado(resultado);
         } else {
             setAlumnoEncontrado(null);
-            setMensaje({ texto: "No se encontro ningun estudiante con el ID proporcionado.", tipo: "error" });
+            setMensaje({ texto: "No se encontro ningun estudiante con ese numero de control.", tipo: "error" });
         }
     };
 
@@ -110,7 +111,10 @@ export default function InscripcionesManager() {
             setAlumnoEncontrado(null);
             setBusquedaId("");
         } catch (error) {
-            setMensaje({ texto: "Fallo en el procesamiento. Es posible que el registro ya exista.", tipo: "error" });
+            setMensaje({
+                texto: error instanceof Error ? error.message : "Fallo en el procesamiento. Es posible que el registro ya exista.",
+                tipo: "error"
+            });
         }
     };
 
@@ -166,12 +170,12 @@ export default function InscripcionesManager() {
 
                         {cursoSeleccionado && (
                             <div className="bg-blue-900/50 p-4 rounded-lg border border-blue-800">
-                                <label className="block text-blue-100 text-xs font-semibold mb-2">ID del Alumno</label>
+                                <label className="block text-blue-100 text-xs font-semibold mb-2">Numero de control del alumno</label>
                                 <div className="flex gap-2 mb-2">
                                     <input 
-                                        type="number" 
-                                        min="1"
-                                        placeholder="Ej. 5" 
+                                        type="text" 
+                                        autoComplete="off"
+                                        placeholder="Ej. SIS2847" 
                                         className="w-full p-2 bg-white/10 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" 
                                         value={busquedaId}
                                         onChange={(e) => setBusquedaId(e.target.value)}
@@ -188,7 +192,7 @@ export default function InscripcionesManager() {
                                 {alumnoEncontrado && (
                                     <div className="mt-4 p-3 bg-green-900/40 border border-green-700 rounded text-green-100 text-sm">
                                         <p className="font-semibold border-b border-green-800/50 pb-1 mb-1">Alumno Listo para Registro:</p>
-                                        <p>{alumnoEncontrado.nombre} {alumnoEncontrado.apellidoPaterno}</p>
+                                        <p>{alumnoEncontrado.numeroControl} — {alumnoEncontrado.nombre} {alumnoEncontrado.apellidoPaterno}</p>
                                     </div>
                                 )}
                             </div>
@@ -224,7 +228,7 @@ export default function InscripcionesManager() {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-100 text-blue-900">
-                                    <th className="p-3 font-semibold text-sm w-20">ID</th>
+                                    <th className="p-3 font-semibold text-sm w-28">No. de control</th>
                                     <th className="p-3 font-semibold text-sm">Nombre del Estudiante</th>
                                     <th className="p-3 font-semibold text-sm text-center">Acciones</th>
                                 </tr>
@@ -232,7 +236,7 @@ export default function InscripcionesManager() {
                             <tbody>
                                 {inscripciones.map((inscripcion) => (
                                     <tr key={inscripcion.id} className="border-b border-gray-100 hover:bg-slate-50">
-                                        <td className="p-3 text-sm text-gray-600 font-mono">{inscripcion.estudianteId}</td>
+                                        <td className="p-3 text-sm text-gray-600 font-mono">{inscripcion.estudiante?.numeroControl ?? inscripcion.estudianteId}</td>
                                         <td className="p-3 text-sm font-bold text-gray-800">
                                             {inscripcion.estudiante ? `${inscripcion.estudiante.nombre} ${inscripcion.estudiante.apellidoPaterno}` : "Registro incompleto"}
                                         </td>

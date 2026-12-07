@@ -357,6 +357,7 @@ namespace SecureCampus.API.Controllers
                     CursoId = curso.Id,
                     Curso = curso.Nombre,
                     EstudianteId = estudiante.Id,
+                    NumeroControl = estudiante.NumeroControl,
                     Estudiante = estudiante.Nombre + " " + estudiante.ApellidoPaterno + " " + estudiante.ApellidoMaterno,
                     Valor = calificacion.Valor
                 })

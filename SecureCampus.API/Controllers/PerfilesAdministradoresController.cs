@@ -41,6 +41,17 @@ namespace SecureCampus.API.Controllers
         public async Task<ActionResult<PerfilAdministrador>> PostPerfil(
             PerfilAdministrador perfil)
         {
+            // El numero de empleado es el mismo identificador del usuario.
+            var numeroControl = await _context.Usuarios
+                .Where(u => u.Id == perfil.UsuarioId)
+                .Select(u => u.NumeroControl)
+                .FirstOrDefaultAsync();
+
+            if (!string.IsNullOrEmpty(numeroControl))
+            {
+                perfil.NumeroEmpleado = numeroControl;
+            }
+
             _context.PerfilesAdministradores.Add(perfil);
 
             _auditoria.Registrar(

@@ -20,12 +20,17 @@ namespace SecureCampus.API.Controllers
         // Bitacora de movimientos.
         private readonly AuditoriaService _auditoria;
 
+        // Genera numeros de control y correos institucionales.
+        private readonly IdentificadorService _identificadores;
+
         public PerfilesEstudiantesController(
             SecureCampusContext context,
-            AuditoriaService auditoria)
+            AuditoriaService auditoria,
+            IdentificadorService identificadores)
         {
             _context = context;
             _auditoria = auditoria;
+            _identificadores = identificadores;
         }
 
         /// Configura la peticion GET
@@ -64,6 +69,50 @@ namespace SecureCampus.API.Controllers
         [HttpPost]
         public async Task<ActionResult<PerfilEstudiante>> PostPerfilEstudiante(PerfilEstudiante perfilEstudiante)
         {
+            // El identificador lo asigna la base de datos.
+            perfilEstudiante.Id = 0;
+
+            var usuario = await _context.Usuarios.FindAsync(perfilEstudiante.UsuarioId);
+
+            if (usuario == null || usuario.Rol != RolUsuario.Estudiante)
+            {
+                return BadRequest(new { mensaje = "La cuenta seleccionada no tiene el rol de estudiante." });
+            }
+
+            if (await _context.PerfilesEstudiantes.AnyAsync(p => p.UsuarioId == usuario.Id))
+            {
+                return BadRequest(new { mensaje = "El estudiante ya tiene un perfil academico." });
+            }
+
+            var claveCarrera = await _context.Carreras
+                .Where(c => c.Id == perfilEstudiante.CarreraId)
+                .Select(c => c.Clave)
+                .FirstOrDefaultAsync();
+
+            if (claveCarrera == null)
+            {
+                return BadRequest(new { mensaje = "La carrera seleccionada no existe." });
+            }
+
+            // Si la cuenta aun no tiene numero de control, se genera con su carrera.
+            if (string.IsNullOrEmpty(usuario.NumeroControl))
+            {
+                try
+                {
+                    usuario.NumeroControl = await _identificadores.GenerarAsync(
+                        RolUsuario.Estudiante, claveCarrera);
+                }
+                catch (IdentificadorException ex)
+                {
+                    return Conflict(new { mensaje = ex.Message });
+                }
+
+                usuario.Correo = IdentificadorService.CorreoPara(usuario.NumeroControl);
+            }
+
+            // El perfil usa el mismo identificador que la cuenta.
+            perfilEstudiante.NumeroControl = usuario.NumeroControl;
+
             // Agrega la entidad al contexto
             _context.PerfilesEstudiantes.Add(perfilEstudiante);
 

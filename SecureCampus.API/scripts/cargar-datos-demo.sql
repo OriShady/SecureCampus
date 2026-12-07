@@ -21,13 +21,19 @@ INSERT INTO "Departamentos" ("Id", "Nombre") VALUES
     (2, 'Sistemas y Computacion'),
     (3, 'Ciencias Economico-Administrativas');
 
-INSERT INTO "Carreras" ("Id", "Nombre") VALUES
-    (1, 'Ingenieria en Sistemas Computacionales'),
-    (2, 'Ingenieria Industrial'),
-    (3, 'Ingenieria en Gestion Empresarial');
+-- La clave forma el prefijo del numero de control de los alumnos.
+INSERT INTO "Carreras" ("Id", "Nombre", "Clave") VALUES
+    (1, 'Ingenieria en Sistemas Computacionales', 'SIS'),
+    (2, 'Ingenieria Industrial', 'IND'),
+    (3, 'Ingenieria Quimica', 'QUI');
 
 -- Todos los usuarios de demostracion usan DemoCampus26! como contrasena.
 -- No reutilizar estas cuentas ni esta contrasena en produccion.
+--
+-- Los correos de abajo son provisionales: al iniciar, la API asigna a cada
+-- usuario su numero de control (admin, JEF28xx, PRF28xx, SIS/IND/QUI28xx)
+-- y cambia su correo a <numero>@securecampus.mx. Reinicia la API despues
+-- de cargar este script y consulta los nuevos correos en Administracion.
 INSERT INTO "Usuarios"
     ("Id", "Nombre", "ApellidoPaterno", "ApellidoMaterno", "Correo",
      "Password", "Telefono", "Rol", "IntentosFallidos")

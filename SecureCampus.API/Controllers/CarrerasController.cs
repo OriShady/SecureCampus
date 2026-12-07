@@ -43,6 +43,13 @@ namespace SecureCampus.API.Controllers
         {
             // El identificador lo asigna la base de datos.
             carrera.Id = 0;
+            carrera.Nombre = carrera.Nombre.Trim();
+
+            // La clave forma el numero de control de sus alumnos; no se puede repetir.
+            if (await _context.Carreras.AnyAsync(c => c.Clave == carrera.Clave))
+            {
+                return Conflict(new { mensaje = $"Ya existe una carrera con la clave {carrera.Clave}." });
+            }
 
             // Agrega la entidad al contexto
             _context.Carreras.Add(carrera);

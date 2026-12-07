@@ -57,6 +57,17 @@ namespace SecureCampus.API.Controllers
                 return BadRequest(new { mensaje = "El jefe de carrera ya tiene un perfil departamental asignado." });
             }
 
+            // El numero de empleado es el mismo identificador del usuario.
+            var numeroControl = await _context.Usuarios
+                .Where(u => u.Id == perfil.UsuarioId)
+                .Select(u => u.NumeroControl)
+                .FirstOrDefaultAsync();
+
+            if (!string.IsNullOrEmpty(numeroControl))
+            {
+                perfil.NumeroEmpleado = numeroControl;
+            }
+
             _context.PerfilesJefes.Add(perfil);
 
             _auditoria.Registrar(

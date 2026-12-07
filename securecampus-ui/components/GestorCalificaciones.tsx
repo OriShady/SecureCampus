@@ -17,6 +17,7 @@ interface Inscripcion {
     cursoId: number;
     estudiante: {
         id: number;
+        numeroControl?: string | null;
         nombre: string;
         apellidoPaterno: string;
         apellidoMaterno?: string;
@@ -185,9 +186,12 @@ export default function GestorCalificaciones() {
     }, [cursoId, estudianteId]);
 
 
+    // Permite buscar por nombre o por numero de control.
+    const terminoBusqueda = busquedaAlumno.trim().toLocaleLowerCase("es");
     const alumnosFiltrados = inscripciones
         .map((inscripcion) => ({
             ...inscripcion,
+            numeroControl: inscripcion.estudiante?.numeroControl ?? "",
             nombreCompleto: inscripcion.estudiante
                 ? [
                     inscripcion.estudiante.nombre,
@@ -197,9 +201,20 @@ export default function GestorCalificaciones() {
                 : `ID: ${inscripcion.estudianteId}`,
         }))
         .filter((inscripcion) =>
-            inscripcion.nombreCompleto.toLocaleLowerCase("es").includes(busquedaAlumno.trim().toLocaleLowerCase("es"))
+            `${inscripcion.numeroControl} ${inscripcion.nombreCompleto}`
+                .toLocaleLowerCase("es")
+                .includes(terminoBusqueda)
         )
         .sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto, "es"));
+
+    // Al escribir un numero de control completo se selecciona al alumno directamente.
+    const seleccionarPorNumeroControl = (texto: string) => {
+        const numero = texto.trim().toUpperCase();
+        const coincidencia = inscripciones.find(
+            (inscripcion) => inscripcion.estudiante?.numeroControl?.toUpperCase() === numero
+        );
+        return coincidencia ? String(coincidencia.estudianteId) : "";
+    };
         
     // Prepara una calificacion para modificarla.
     const iniciarEdicion = (calificacion: Calificacion) => {
@@ -238,20 +253,8 @@ export default function GestorCalificaciones() {
 
         try {
             // La API recibe directamente un numero entero.
-            const respuesta = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5110/api"}/calificaciones/${calificacionEditando}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(nuevoValor)
-                }
-            );
-
-            if (!respuesta.ok) {
-                throw new Error("No se pudo actualizar la calificacion.");
-            }
+            // Se usa el cliente comun para enviar el token de la sesion.
+            await api.put(`/calificaciones/${calificacionEditando}`, nuevoValor);
 
             // Actualiza la tarjeta sin recargar la pagina.
             setCalificaciones((anteriores) =>
@@ -273,7 +276,7 @@ export default function GestorCalificaciones() {
             console.error(error);
 
             setMensaje({
-                texto: "No se pudo actualizar la calificacion.",
+                texto: error instanceof Error ? error.message : "No se pudo actualizar la calificacion.",
                 tipo: "error"
             });
         } finally {
@@ -443,12 +446,12 @@ export default function GestorCalificaciones() {
                             id="busquedaAlumno"
                             type="search"
                             autoComplete="off"
-                            placeholder="Escribe el nombre o apellido..."
+                            placeholder="Numero de control (ej. SIS2847) o nombre..."
                             className="w-full p-2 mb-2 bg-slate-50 border border-gray-300 rounded text-gray-800 focus:outline-none focus:border-orange-500"
                             value={busquedaAlumno}
                             onChange={(e) => {
                                 setBusquedaAlumno(e.target.value);
-                                setEstudianteId("");
+                                setEstudianteId(seleccionarPorNumeroControl(e.target.value));
                             }}
                             disabled={cargandoAlumnos || guardando}
                         />
@@ -457,10 +460,7 @@ export default function GestorCalificaciones() {
                             id="estudianteId"
                             className="w-full p-2 bg-slate-50 border border-gray-300 rounded text-gray-800 focus:outline-none focus:border-orange-500"
                             value={estudianteId}
-                            onChange={(e) => {
-                                setEstudianteId(e.target.value);
-                                setBusquedaAlumno("");
-                            }}
+                            onChange={(e) => setEstudianteId(e.target.value)}
                             disabled={cargandoAlumnos || alumnosFiltrados.length === 0 || guardando}
                             required
                         >
@@ -475,7 +475,7 @@ export default function GestorCalificaciones() {
                             </option>
                             {alumnosFiltrados.map(inscripcion => (
                                 <option key={inscripcion.estudianteId} value={inscripcion.estudianteId}>
-                                    {inscripcion.nombreCompleto}
+                                    {inscripcion.numeroControl ? `${inscripcion.numeroControl} — ` : ""}{inscripcion.nombreCompleto}
                                 </option>
                             ))}
                         </select>

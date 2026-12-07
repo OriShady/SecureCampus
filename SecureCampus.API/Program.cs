@@ -49,6 +49,9 @@ builder.Services.AddScoped<PasswordService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AuditoriaService>();
 
+// Genera numeros de control y correos institucionales.
+builder.Services.AddScoped<IdentificadorService>();
+
 
 // Obtener la configuracion JWT.
 var jwtKey = builder.Configuration["Jwt:Key"]
@@ -137,6 +140,14 @@ using (var scope = app.Services.CreateScope())
         app.Logger.LogWarning(
             "Se convirtieron {Cantidad} contraseñas en texto plano a hash.",
             convertidas);
+    }
+
+    // Asigna numero de control y correo @securecampus.mx a quien no los tenga.
+    var identificadores = scope.ServiceProvider.GetRequiredService<IdentificadorService>();
+
+    foreach (var asignacion in await identificadores.AsignarFaltantesAsync())
+    {
+        app.Logger.LogWarning("Identificador: {Asignacion}", asignacion);
     }
 }
 

@@ -105,6 +105,10 @@ namespace SecureCampus.API.Controllers
                         .Where(u => u.Id == l.UsuarioId)
                         .Select(u => u.Nombre + " " + u.ApellidoPaterno)
                         .FirstOrDefault(),
+                    UsuarioNumeroControl = _context.Usuarios
+                        .Where(u => u.Id == l.UsuarioId)
+                        .Select(u => u.NumeroControl)
+                        .FirstOrDefault(),
                     UsuarioRol = _context.Usuarios
                         .Where(u => u.Id == l.UsuarioId)
                         .Select(u => (RolUsuario?)u.Rol)
@@ -113,6 +117,10 @@ namespace SecureCampus.API.Controllers
                     UsuarioAfectadoNombre = _context.Usuarios
                         .Where(u => u.Id == l.UsuarioAfectadoId)
                         .Select(u => u.Nombre + " " + u.ApellidoPaterno)
+                        .FirstOrDefault(),
+                    UsuarioAfectadoNumeroControl = _context.Usuarios
+                        .Where(u => u.Id == l.UsuarioAfectadoId)
+                        .Select(u => u.NumeroControl)
                         .FirstOrDefault(),
                     DireccionIp = l.DireccionIp
                 })

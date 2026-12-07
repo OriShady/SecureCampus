@@ -25,15 +25,20 @@ namespace SecureCampus.API.Controllers
         // Bitacora de movimientos.
         private readonly AuditoriaService _auditoria;
 
+        // Genera numeros de control y correos institucionales.
+        private readonly IdentificadorService _identificadores;
+
         // Inicializa el controlador.
         public UsuariosController(
             SecureCampusContext context,
             PasswordService passwordService,
-            AuditoriaService auditoria)
+            AuditoriaService auditoria,
+            IdentificadorService identificadores)
         {
             _context = context;
             _passwordService = passwordService;
             _auditoria = auditoria;
+            _identificadores = identificadores;
         }
 
         // Obtiene todos los usuarios registrados.
@@ -43,9 +48,11 @@ namespace SecureCampus.API.Controllers
         {
             return await _context.Usuarios
                 .AsNoTracking()
+                .OrderBy(u => u.NumeroControl)
                 .Select(u => new UsuarioResumenDTO
                 {
                     Id = u.Id,
+                    NumeroControl = u.NumeroControl,
                     Nombre = u.Nombre,
                     ApellidoPaterno = u.ApellidoPaterno,
                     ApellidoMaterno = u.ApellidoMaterno,
@@ -57,30 +64,59 @@ namespace SecureCampus.API.Controllers
         }
 
         // Registra un nuevo usuario y guarda la actividad.
+        // El numero de control y el correo los genera el sistema; para
+        // estudiantes, profesores y jefes tambien se crea su perfil.
         [HttpPost]
         public async Task<IActionResult> PostUsuario(
             RegistroUsuarioDTO datos)
         {
-            var correo = datos.Correo.Trim();
+            // Datos requeridos segun el rol.
+            string? claveCarrera = null;
 
-            // Evita cuentas duplicadas con el mismo correo.
-            bool correoExistente = await _context.Usuarios
-                .AnyAsync(u => u.Correo.ToLower() == correo.ToLower());
-
-            if (correoExistente)
+            if (datos.Rol == RolUsuario.Estudiante)
             {
-                return Conflict(new
+                if (datos.CarreraId == null)
                 {
-                    mensaje = "Ya existe un usuario con ese correo."
-                });
+                    return BadRequest(new { mensaje = "Selecciona la carrera del estudiante." });
+                }
+
+                claveCarrera = await _context.Carreras
+                    .Where(c => c.Id == datos.CarreraId)
+                    .Select(c => c.Clave)
+                    .FirstOrDefaultAsync();
+
+                if (claveCarrera == null)
+                {
+                    return BadRequest(new { mensaje = "La carrera seleccionada no existe." });
+                }
+            }
+
+            if ((datos.Rol == RolUsuario.Profesor || datos.Rol == RolUsuario.JefeCarrera) &&
+                datos.DepartamentoId != null &&
+                !await _context.Departamentos.AnyAsync(d => d.Id == datos.DepartamentoId))
+            {
+                return BadRequest(new { mensaje = "El departamento seleccionado no existe." });
+            }
+
+            // Genera el identificador y el correo institucional.
+            string numeroControl;
+
+            try
+            {
+                numeroControl = await _identificadores.GenerarAsync(datos.Rol, claveCarrera);
+            }
+            catch (IdentificadorException ex)
+            {
+                return Conflict(new { mensaje = ex.Message });
             }
 
             var usuario = new Usuario
             {
+                NumeroControl = numeroControl,
                 Nombre = datos.Nombre.Trim(),
                 ApellidoPaterno = datos.ApellidoPaterno.Trim(),
                 ApellidoMaterno = datos.ApellidoMaterno.Trim(),
-                Correo = correo,
+                Correo = IdentificadorService.CorreoPara(numeroControl),
                 Telefono = datos.Telefono.Trim(),
                 Rol = datos.Rol
             };
@@ -89,7 +125,7 @@ namespace SecureCampus.API.Controllers
             usuario.Password = _passwordService.GenerarHash(
                 usuario, datos.Password);
 
-            // Inicia una transaccion para guardar ambos registros.
+            // Inicia una transaccion para guardar usuario, perfil y log.
             await using var transaccion =
                 await _context.Database.BeginTransactionAsync();
 
@@ -97,16 +133,59 @@ namespace SecureCampus.API.Controllers
             _context.Usuarios.Add(usuario);
             await _context.SaveChangesAsync();
 
+            // Crea el perfil correspondiente al rol.
+            switch (datos.Rol)
+            {
+                case RolUsuario.Estudiante:
+                    _context.PerfilesEstudiantes.Add(new PerfilEstudiante
+                    {
+                        NumeroControl = numeroControl,
+                        SemestreActual = 1,
+                        EstadoAcademico = EstadoAcademico.Activo,
+                        CarreraId = datos.CarreraId!.Value,
+                        UsuarioId = usuario.Id
+                    });
+                    break;
+
+                case RolUsuario.Profesor when datos.DepartamentoId != null:
+                    _context.PerfilesProfesores.Add(new PerfilProfesor
+                    {
+                        NumeroEmpleado = numeroControl,
+                        DepartamentoId = datos.DepartamentoId.Value,
+                        UsuarioId = usuario.Id
+                    });
+                    break;
+
+                case RolUsuario.JefeCarrera when datos.DepartamentoId != null:
+                    _context.PerfilesJefes.Add(new PerfilJefe
+                    {
+                        NumeroEmpleado = numeroControl,
+                        FechaNombramiento = DateTime.UtcNow,
+                        DepartamentoId = datos.DepartamentoId.Value,
+                        UsuarioId = usuario.Id
+                    });
+                    break;
+
+                case RolUsuario.Administrador:
+                    _context.PerfilesAdministradores.Add(new PerfilAdministrador
+                    {
+                        NumeroEmpleado = numeroControl,
+                        NivelAcceso = "Completo",
+                        UsuarioId = usuario.Id
+                    });
+                    break;
+            }
+
             // Registra el movimiento con el ID del usuario creado.
             _auditoria.Registrar(
                 CategoriaLog.Usuario,
                 "UsuarioRegistrado",
-                $"Se registro a {usuario.Correo} con rol {usuario.Rol}.",
+                $"Se registro a {numeroControl} ({usuario.Correo}) con rol {usuario.Rol}.",
                 usuarioAfectadoId: usuario.Id);
 
             await _context.SaveChangesAsync();
 
-            // Confirma ambos registros.
+            // Confirma todos los registros.
             await transaccion.CommitAsync();
 
             // Devuelve el resultado del registro sin contraseña.
@@ -114,6 +193,7 @@ namespace SecureCampus.API.Controllers
             {
                 mensaje = "Usuario registrado correctamente.",
                 usuario.Id,
+                usuario.NumeroControl,
                 usuario.Nombre,
                 usuario.Correo,
                 usuario.Rol

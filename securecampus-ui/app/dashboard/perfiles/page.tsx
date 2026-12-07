@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 // Define la estructura de los datos de sesion.
 interface UsuarioSesion {
+    numeroControl?: string | null;
     nombre: string;
     correo: string;
     rol: number;
@@ -56,6 +57,10 @@ export default function Perfiles() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="bg-slate-50 p-4 rounded-lg border border-gray-100">
+                        <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Numero de Control</p>
+                        <p className="text-lg font-mono font-medium text-blue-900">{usuario?.numeroControl || "No asignado"}</p>
+                    </div>
                     <div className="bg-slate-50 p-4 rounded-lg border border-gray-100">
                         <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Correo Institucional</p>
                         <p className="text-lg font-medium text-blue-900">{usuario?.correo || "No disponible"}</p>

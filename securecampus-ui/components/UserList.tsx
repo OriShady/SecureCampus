@@ -6,7 +6,10 @@ import { api } from "../services/api";
 // Define la estructura de datos que se recibe del backend.
 interface Usuario {
     id: number;
+    numeroControl: string | null;
     nombre: string;
+    apellidoPaterno: string;
+    apellidoMaterno: string;
     correo: string;
     rol: number;
 }
@@ -17,6 +20,7 @@ export default function UserList() {
     const [usuarios, setUsuarios] = useState<Usuario[]>([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
+    const [busqueda, setBusqueda] = useState("");
 
     // Ejecuta la carga de datos inmediatamente despues de que el componente se monta en pantalla.
     useEffect(() => {
@@ -60,23 +64,41 @@ export default function UserList() {
         );
     }
 
+    // Filtra por numero de control, nombre o correo.
+    const termino = busqueda.trim().toLocaleLowerCase("es");
+    const usuariosFiltrados = usuarios.filter((user) =>
+        `${user.numeroControl ?? ""} ${user.nombre} ${user.apellidoPaterno} ${user.apellidoMaterno} ${user.correo}`
+            .toLocaleLowerCase("es")
+            .includes(termino)
+    );
+
     // Renderiza la tabla de datos.
     return (
         <div className="overflow-x-auto">
+            <input
+                type="search"
+                aria-label="Buscar usuario"
+                placeholder="Buscar por numero de control (ej. PRF2834), nombre o correo..."
+                className="mb-4 w-full rounded border border-gray-300 bg-slate-50 p-2 text-sm text-gray-800 focus:border-orange-500 focus:outline-none"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+            />
             <table className="w-full text-left border-collapse">
                 <thead>
                     <tr className="bg-blue-900 text-white">
-                        <th className="p-3 rounded-tl-lg font-semibold text-sm tracking-wide">ID</th>
+                        <th className="p-3 rounded-tl-lg font-semibold text-sm tracking-wide">No. de control</th>
                         <th className="p-3 font-semibold text-sm tracking-wide">Nombre</th>
                         <th className="p-3 font-semibold text-sm tracking-wide">Correo</th>
                         <th className="p-3 rounded-tr-lg font-semibold text-sm tracking-wide">Rol</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {usuarios.map((user, index) => (
+                    {usuariosFiltrados.map((user, index) => (
                         <tr key={user.id} className={index % 2 === 0 ? "bg-slate-50" : "bg-white"}>
-                            <td className="p-3 border-b border-gray-200 text-sm text-gray-700 font-medium">{user.id}</td>
-                            <td className="p-3 border-b border-gray-200 text-sm text-gray-800 font-bold">{user.nombre}</td>
+                            <td className="p-3 border-b border-gray-200 text-sm text-gray-700 font-mono font-medium">{user.numeroControl ?? "—"}</td>
+                            <td className="p-3 border-b border-gray-200 text-sm text-gray-800 font-bold">
+                                {[user.nombre, user.apellidoPaterno, user.apellidoMaterno].filter(Boolean).join(" ")}
+                            </td>
                             <td className="p-3 border-b border-gray-200 text-sm text-gray-600">{user.correo}</td>
                             <td className="p-3 border-b border-gray-200 text-sm">
                                 <span className="px-3 py-1 bg-blue-100 text-blue-900 rounded-full text-xs font-bold tracking-wide">
@@ -88,9 +110,11 @@ export default function UserList() {
                 </tbody>
             </table>
             
-            {usuarios.length === 0 && (
+            {usuariosFiltrados.length === 0 && (
                 <div className="text-center p-6 text-gray-500 text-sm font-medium">
-                    No hay usuarios registrados en el sistema.
+                    {usuarios.length === 0
+                        ? "No hay usuarios registrados en el sistema."
+                        : "Ningun usuario coincide con la busqueda."}
                 </div>
             )}
         </div>

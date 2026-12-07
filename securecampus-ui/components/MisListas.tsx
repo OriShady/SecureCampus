@@ -12,6 +12,7 @@ interface Inscripcion {
     id: number;
     estudianteId: number;
     estudiante?: {
+        numeroControl?: string | null;
         nombre: string;
         apellidoPaterno: string;
         apellidoMaterno?: string;
@@ -147,6 +148,7 @@ export default function MisListas() {
                                 <thead>
                                     <tr className="bg-blue-900 text-white">
                                         <th className="w-20 p-3 text-sm">N.º</th>
+                                        <th className="w-32 p-3 text-sm">No. de control</th>
                                         <th className="p-3 text-sm">Nombre del alumno</th>
                                     </tr>
                                 </thead>
@@ -154,6 +156,9 @@ export default function MisListas() {
                                     {alumnosOrdenados.map((inscripcion, index) => (
                                         <tr key={inscripcion.id} className={index % 2 === 0 ? "bg-slate-50" : "bg-white"}>
                                             <td className="border-b border-gray-200 p-3 text-sm text-gray-600">{index + 1}</td>
+                                            <td className="border-b border-gray-200 p-3 font-mono text-sm text-gray-700">
+                                                {inscripcion.estudiante?.numeroControl ?? "—"}
+                                            </td>
                                             <td className="border-b border-gray-200 p-3 text-sm font-medium text-gray-800">
                                                 {nombreAlumno(inscripcion)}
                                             </td>

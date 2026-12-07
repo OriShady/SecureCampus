@@ -123,6 +123,7 @@ namespace SecureCampus.API.Controllers
                     Estudiante = i.Estudiante == null ? null : new EstudianteListaDTO
                     {
                         Id = i.Estudiante.Id,
+                        NumeroControl = i.Estudiante.NumeroControl,
                         Nombre = i.Estudiante.Nombre,
                         ApellidoPaterno = i.Estudiante.ApellidoPaterno,
                         ApellidoMaterno = i.Estudiante.ApellidoMaterno
@@ -162,6 +163,7 @@ namespace SecureCampus.API.Controllers
                     Estudiante = i.Estudiante == null ? null : new EstudianteListaDTO
                     {
                         Id = i.Estudiante.Id,
+                        NumeroControl = i.Estudiante.NumeroControl,
                         Nombre = i.Estudiante.Nombre,
                         ApellidoPaterno = i.Estudiante.ApellidoPaterno,
                         ApellidoMaterno = i.Estudiante.ApellidoMaterno

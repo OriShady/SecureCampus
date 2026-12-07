@@ -26,6 +26,7 @@ namespace SecureCampus.API.DTOs
 
         // Nombre y rol del responsable.
         public string? UsuarioNombre { get; set; }
+        public string? UsuarioNumeroControl { get; set; }
         public RolUsuario? UsuarioRol { get; set; }
 
         // Usuario afectado por la accion.
@@ -33,6 +34,7 @@ namespace SecureCampus.API.DTOs
 
         // Nombre del usuario afectado.
         public string? UsuarioAfectadoNombre { get; set; }
+        public string? UsuarioAfectadoNumeroControl { get; set; }
 
         // IP desde la que se realizo la accion.
         public string? DireccionIp { get; set; }

@@ -64,6 +64,20 @@ namespace SecureCampus.API.Data
                 })
                 .IsUnique();
 
+            // El numero de control y el correo identifican al usuario.
+            modelBuilder.Entity<Usuario>()
+                .HasIndex(u => u.NumeroControl)
+                .IsUnique();
+
+            modelBuilder.Entity<Usuario>()
+                .HasIndex(u => u.Correo)
+                .IsUnique();
+
+            // Cada carrera tiene una clave unica para los numeros de control.
+            modelBuilder.Entity<Carrera>()
+                .HasIndex(c => c.Clave)
+                .IsUnique();
+
             // Agiliza las consultas de auditoria por fecha y por actor.
             modelBuilder.Entity<LogActividad>()
                 .HasIndex(l => l.Fecha);

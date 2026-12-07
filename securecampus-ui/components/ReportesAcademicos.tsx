@@ -8,6 +8,7 @@ interface ReporteCalificacion {
     cursoId: number;
     curso: string;
     estudianteId: number;
+    numeroControl: string | null;
     estudiante: string;
     valor: number;
 }
@@ -53,7 +54,7 @@ export default function ReportesAcademicos() {
         const termino = busqueda.trim().toLocaleLowerCase("es");
         if (!termino) return registros;
         return registros.filter((registro) =>
-            `${registro.curso} ${registro.estudiante}`.toLocaleLowerCase("es").includes(termino)
+            `${registro.numeroControl ?? ""} ${registro.curso} ${registro.estudiante}`.toLocaleLowerCase("es").includes(termino)
         );
     }, [busqueda, registros]);
 
@@ -78,8 +79,8 @@ export default function ReportesAcademicos() {
                         <div className="print-hidden flex flex-wrap gap-2">
                             <input
                                 type="search"
-                                aria-label="Buscar por grupo o alumno"
-                                placeholder="Buscar grupo o alumno..."
+                                aria-label="Buscar por numero de control, grupo o alumno"
+                                placeholder="No. de control, grupo o alumno..."
                                 className="rounded border border-gray-300 px-3 py-2 text-sm"
                                 value={busqueda}
                                 onChange={(event) => setBusqueda(event.target.value)}
@@ -100,6 +101,7 @@ export default function ReportesAcademicos() {
                                 <thead>
                                     <tr className="bg-blue-900 text-white">
                                         <th className="p-3 text-sm">Grupo / materia</th>
+                                        <th className="p-3 text-sm">No. de control</th>
                                         <th className="p-3 text-sm">Alumno</th>
                                         <th className="p-3 text-right text-sm">Calificacion</th>
                                     </tr>
@@ -108,6 +110,7 @@ export default function ReportesAcademicos() {
                                     {filtrados.map((registro, index) => (
                                         <tr key={registro.calificacionId} className={index % 2 === 0 ? "bg-slate-50" : "bg-white"}>
                                             <td className="border-b border-gray-200 p-3 text-sm font-medium text-gray-800">{registro.curso}</td>
+                                            <td className="border-b border-gray-200 p-3 font-mono text-sm text-gray-700">{registro.numeroControl ?? "—"}</td>
                                             <td className="border-b border-gray-200 p-3 text-sm text-gray-700">{registro.estudiante.trim()}</td>
                                             <td className="border-b border-gray-200 p-3 text-right font-mono text-sm text-gray-700">{registro.valor}</td>
                                         </tr>

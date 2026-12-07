@@ -6,12 +6,14 @@ import { api } from "../services/api";
 interface Carrera {
     id: number;
     nombre: string;
+    clave: string;
 }
 
 /// Define el componente para la creacion y listado de carreras en el sistema.
 export default function CarrerasManager() {
     const [carreras, setCarreras] = useState<Carrera[]>([]);
     const [nombreCarrera, setNombreCarrera] = useState("");
+    const [claveCarrera, setClaveCarrera] = useState("");
     const [mensaje, setMensaje] = useState({ texto: "", tipo: "" });
 
     /// Recupera la lista de carreras al inicializar el componente.
@@ -36,15 +38,24 @@ export default function CarrerasManager() {
             return;
         }
 
+        if (!/^[A-Z]{3}$/.test(claveCarrera)) {
+            setMensaje({ texto: "La clave debe tener exactamente 3 letras (ej. SIS).", tipo: "error" });
+            return;
+        }
+
         try {
-            const nuevaCarrera = await api.post("/carreras", { nombre: nombreCarrera.trim() });
+            const nuevaCarrera = await api.post("/carreras", { nombre: nombreCarrera.trim(), clave: claveCarrera });
             setMensaje({ texto: "Carrera registrada exitosamente.", tipo: "exito" });
             
             // Actualiza la lista en pantalla sin necesidad de recargar.
             setCarreras([...carreras, nuevaCarrera]);
             setNombreCarrera("");
+            setClaveCarrera("");
         } catch (error) {
-            setMensaje({ texto: "Fallo en el procesamiento al registrar la carrera.", tipo: "error" });
+            setMensaje({
+                texto: error instanceof Error ? error.message : "Fallo en el procesamiento al registrar la carrera.",
+                tipo: "error"
+            });
         }
     };
 
@@ -73,9 +84,23 @@ export default function CarrerasManager() {
                             />
                         </div>
 
+                        <div>
+                            <label className="block text-blue-100 text-xs font-semibold mb-1">Clave (prefijo del numero de control)</label>
+                            <input 
+                                type="text" 
+                                placeholder="Ej. SIS" 
+                                maxLength={3}
+                                className="w-full p-2 bg-white/10 border border-blue-300/30 rounded text-white text-sm uppercase focus:outline-none focus:border-orange-500" 
+                                value={claveCarrera}
+                                onChange={(e) => setClaveCarrera(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))}
+                                required
+                            />
+                            <p className="mt-1 text-xs text-blue-200">Sus alumnos tendran numeros como {claveCarrera || "XXX"}2847.</p>
+                        </div>
+
                         <button 
                             type="submit" 
-                            disabled={!nombreCarrera.trim()}
+                            disabled={!nombreCarrera.trim() || claveCarrera.length !== 3}
                             className="w-full bg-orange-500 text-white font-bold py-2 px-4 rounded hover:bg-orange-600 transition-colors text-sm uppercase disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             Guardar Carrera
@@ -93,14 +118,14 @@ export default function CarrerasManager() {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-100 text-blue-900">
-                                <th className="p-3 font-semibold text-sm w-20">ID</th>
+                                <th className="p-3 font-semibold text-sm w-20">Clave</th>
                                 <th className="p-3 font-semibold text-sm">Nombre de la Carrera</th>
                             </tr>
                         </thead>
                         <tbody>
                             {carreras.map((carrera) => (
                                 <tr key={carrera.id} className="border-b border-gray-100 hover:bg-slate-50">
-                                    <td className="p-3 text-sm text-gray-600 font-mono">{carrera.id}</td>
+                                    <td className="p-3 text-sm text-gray-600 font-mono">{carrera.clave}</td>
                                     <td className="p-3 text-sm font-bold text-gray-800">{carrera.nombre}</td>
                                 </tr>
                             ))}

@@ -100,6 +100,15 @@ export const api = {
         return res.json();
     },
 
+    put: async (endpoint: string, data: unknown) => {
+        const res = await solicitar(endpoint, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        }, "PUT");
+        return res.json();
+    },
+
     upload: async (endpoint: string, data: FormData) => {
         const res = await solicitar(endpoint, {
             method: "POST",

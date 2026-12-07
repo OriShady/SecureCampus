@@ -11,7 +11,9 @@ interface Curso {
 
 interface Usuario {
     id: number;
+    numeroControl?: string | null;
     nombre: string;
+    apellidoPaterno?: string;
     rol: number;
 }
 
@@ -102,7 +104,7 @@ export default function CursosManager() {
                             >
                                 <option value="">Selecciona un profesor...</option>
                                 {profesores.map(profesor => (
-                                    <option key={profesor.id} value={profesor.id}>{profesor.nombre}</option>
+                                    <option key={profesor.id} value={profesor.id}>{profesor.numeroControl ? `${profesor.numeroControl} — ` : ""}{profesor.nombre} {profesor.apellidoPaterno ?? ""}</option>
                                 ))}
                             </select>
                         </div>

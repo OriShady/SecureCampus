@@ -12,9 +12,11 @@ interface LogActividad {
     descripcion: string;
     usuarioId: number | null;
     usuarioNombre: string | null;
+    usuarioNumeroControl: string | null;
     usuarioRol: number | null;
     usuarioAfectadoId: number | null;
     usuarioAfectadoNombre: string | null;
+    usuarioAfectadoNumeroControl: string | null;
     direccionIp: string | null;
 }
 
@@ -27,6 +29,7 @@ interface PaginaLogs {
 
 interface UsuarioResumen {
     id: number;
+    numeroControl: string | null;
     nombre: string;
     apellidoPaterno: string;
     rol: number;
@@ -157,7 +160,7 @@ export default function Auditoria() {
                         value={formulario.usuarioId} onChange={(e) => actualizar("usuarioId", e.target.value)}>
                         <option value="">Todos</option>
                         {usuarios.map((u) => (
-                            <option key={u.id} value={u.id}>{u.nombre} {u.apellidoPaterno} ({ROLES[u.rol] ?? "?"})</option>
+                            <option key={u.id} value={u.id}>{u.numeroControl ?? `ID ${u.id}`} — {u.nombre} {u.apellidoPaterno} ({ROLES[u.rol] ?? "?"})</option>
                         ))}
                     </select>
                 </div>
@@ -226,7 +229,7 @@ export default function Auditoria() {
                                                 <>
                                                     <span className="font-medium text-gray-800">{log.usuarioNombre}</span>
                                                     <span className="block text-xs text-gray-500">
-                                                        {log.usuarioRol !== null ? ROLES[log.usuarioRol] : ""} · ID {log.usuarioId}
+                                                        {log.usuarioRol !== null ? ROLES[log.usuarioRol] : ""} · {log.usuarioNumeroControl ?? `ID ${log.usuarioId}`}
                                                     </span>
                                                 </>
                                             ) : (
@@ -243,7 +246,14 @@ export default function Auditoria() {
                                         </td>
                                         <td className="border-b border-gray-200 p-3 text-gray-600">{log.descripcion}</td>
                                         <td className="border-b border-gray-200 p-3 text-gray-600">
-                                            {log.usuarioAfectadoNombre ?? (log.usuarioAfectadoId ? `ID ${log.usuarioAfectadoId}` : "-")}
+                                            {log.usuarioAfectadoNombre ? (
+                                                <>
+                                                    {log.usuarioAfectadoNombre}
+                                                    {log.usuarioAfectadoNumeroControl && (
+                                                        <span className="block font-mono text-xs text-gray-500">{log.usuarioAfectadoNumeroControl}</span>
+                                                    )}
+                                                </>
+                                            ) : (log.usuarioAfectadoId ? `ID ${log.usuarioAfectadoId}` : "-")}
                                         </td>
                                         <td className="whitespace-nowrap border-b border-gray-200 p-3 font-mono text-xs text-gray-500">
                                             {log.direccionIp ?? "-"}

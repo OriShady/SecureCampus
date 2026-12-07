@@ -6,6 +6,7 @@ namespace SecureCampus.API.DTOs
     /// Define la estructura de datos recibida desde el cliente para registrar un usuario completo.
     /// Solo expone los campos que el cliente puede capturar; los campos internos
     /// (intentos fallidos, bloqueo, hash de contraseña) no se aceptan desde la peticion.
+    /// El numero de control y el correo los genera el sistema.
     public class RegistroUsuarioDTO
     {
         [Required(ErrorMessage = "El nombre es obligatorio.")]
@@ -19,11 +20,6 @@ namespace SecureCampus.API.DTOs
         [StringLength(50, ErrorMessage = "El apellido materno no puede exceder los 50 caracteres.")]
         public string ApellidoMaterno { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "El correo es obligatorio.")]
-        [EmailAddress(ErrorMessage = "El formato del correo no es valido.")]
-        [StringLength(100, ErrorMessage = "El correo no puede exceder los 100 caracteres.")]
-        public string Correo { get; set; } = string.Empty;
-
         [Required(ErrorMessage = "La contrasena es obligatoria.")]
         [StringLength(128, MinimumLength = 8, ErrorMessage = "La contrasena debe tener entre 8 y 128 caracteres.")]
         public string Password { get; set; } = string.Empty;
@@ -35,10 +31,10 @@ namespace SecureCampus.API.DTOs
         [EnumDataType(typeof(RolUsuario), ErrorMessage = "El rol no es valido.")]
         public RolUsuario Rol { get; set; }
 
-        /// Define el identificador de la carrera asignada si el rol corresponde a un estudiante.
+        /// Carrera del estudiante (obligatoria para estudiantes); define el prefijo de su numero de control.
         public int? CarreraId { get; set; }
 
-        /// Define el departamento de profesores y jefes de carrera.
+        /// Departamento de profesores y jefes de carrera; si se indica, se crea su perfil departamental.
         public int? DepartamentoId { get; set; }
     }
 }

@@ -73,7 +73,7 @@ export default function LoginForm() {
                         id="correo"
                         type="email" 
                         className="w-full p-3 bg-white/5 border border-blue-300/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all text-white placeholder-blue-300/50"
-                        placeholder="usuario@institucion.edu"
+                        placeholder="sis2847@securecampus.mx"
                         value={correo}
                         onChange={(e) => setCorreo(e.target.value)}
                         required 

@@ -61,9 +61,12 @@ namespace SecureCampus.API.Controllers
         {
             // Buscar usuario por correo, sin comprobar
             // todavia la contraseña.
+            // El correo institucional no distingue mayusculas.
+            var correo = (request.Correo ?? string.Empty).Trim().ToLowerInvariant();
+
             var usuario = await _context.Usuarios
                 .FirstOrDefaultAsync(u =>
-                    u.Correo == request.Correo);
+                    u.Correo.ToLower() == correo);
 
             if (usuario == null)
             {
@@ -207,6 +210,7 @@ namespace SecureCampus.API.Controllers
         {
             mensaje = "Inicio de sesion correcto.",
             usuario.Id,
+            usuario.NumeroControl,
             usuario.Nombre,
             usuario.Correo,
             usuario.Rol,
