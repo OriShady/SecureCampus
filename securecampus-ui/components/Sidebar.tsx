@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Home, User, BookOpen, FileText, Settings, ClipboardList, GraduationCap, ShieldCheck, Inbox } from "lucide-react";
+import { Home, User, BookOpen, FileText, Settings, ClipboardList, GraduationCap, ShieldCheck, Inbox, Users, UserPlus } from "lucide-react";
 interface UsuarioSesion {
     rol: number;
 }
@@ -75,13 +75,40 @@ export default function Sidebar() {
                     </Link>
                 )}
 
+                {/* Jefe de carrera (3): administra su carrera */}
                 {rolUsuario === 3 && (
-                    <Link href="/dashboard/reportes-academicos" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
-                        <div className="min-w-[2rem] flex justify-center"><ClipboardList size={20} /></div>
-                        <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            Reportes Academicos
-                        </span>
-                    </Link>
+                    <>
+                        <Link href="/dashboard/cursos" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
+                            <div className="min-w-[2rem] flex justify-center"><BookOpen size={20} /></div>
+                            <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                Materias
+                            </span>
+                        </Link>
+                        <Link href="/dashboard/inscripciones" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
+                            <div className="min-w-[2rem] flex justify-center"><ClipboardList size={20} /></div>
+                            <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                Inscripciones
+                            </span>
+                        </Link>
+                        <Link href="/dashboard/profesores" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
+                            <div className="min-w-[2rem] flex justify-center"><Users size={20} /></div>
+                            <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                Profesores
+                            </span>
+                        </Link>
+                        <Link href="/dashboard/alumnos" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
+                            <div className="min-w-[2rem] flex justify-center"><UserPlus size={20} /></div>
+                            <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                Alumnos
+                            </span>
+                        </Link>
+                        <Link href="/dashboard/reportes-academicos" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
+                            <div className="min-w-[2rem] flex justify-center"><FileText size={20} /></div>
+                            <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                Reportes Academicos
+                            </span>
+                        </Link>
+                    </>
                 )}
 
                 {/* Modulos exclusivos para Administradores (2) */}
@@ -102,7 +129,7 @@ export default function Sidebar() {
                         <Link href="/dashboard/cursos" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
                             <div className="min-w-[2rem] flex justify-center"><BookOpen size={20} /></div>
                             <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                Cursos
+                                Materias
                             </span>
                         </Link>
                         <Link href="/dashboard/inscripciones" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">

@@ -323,39 +323,26 @@ namespace SecureCampus.API.Controllers
             });
         }
 
-        /// Recupera las calificaciones de cursos impartidos por profesores del departamento del jefe.
-        /// Solo el propio jefe de carrera puede consultar su reporte.
+        /// Calificaciones de las materias de la carrera del jefe autenticado.
         [Authorize(Roles = RolJefeCarrera)]
-        [HttpGet("departamento/{jefeUsuarioId}")]
-        public async Task<ActionResult<IEnumerable<ReporteCalificacionDTO>>> GetCalificacionesPorDepartamento(int jefeUsuarioId)
+        [HttpGet("carrera")]
+        public async Task<ActionResult<IEnumerable<ReporteCalificacionDTO>>> GetCalificacionesDeMiCarrera()
         {
-            if (!EsUsuarioActual(jefeUsuarioId))
-            {
-                return Prohibido("Solo puedes consultar el reporte de tu departamento.");
-            }
-
-            var jefe = await _context.PerfilesJefes
-                .Where(p => p.UsuarioId == jefeUsuarioId)
-                .Select(p => new { p.DepartamentoId })
-                .SingleOrDefaultAsync();
-
-            if (jefe == null)
-            {
-                return NotFound(new { mensaje = "No se encontro el perfil de jefe de carrera." });
-            }
+            int? carreraId = await CarreraDelJefeAsync(_context);
+            if (carreraId == null) return SinCarreraAsignada();
 
             var reporte = await (
                 from calificacion in _context.Calificaciones
                 join curso in _context.Cursos on calificacion.CursoId equals curso.Id
-                join perfilProfesor in _context.PerfilesProfesores on curso.ProfesorId equals perfilProfesor.UsuarioId
                 join estudiante in _context.Usuarios on calificacion.EstudianteId equals estudiante.Id
-                where perfilProfesor.DepartamentoId == jefe.DepartamentoId
-                orderby curso.Nombre, estudiante.ApellidoPaterno, estudiante.ApellidoMaterno, estudiante.Nombre
+                where curso.CarreraId == carreraId
+                orderby curso.Nombre, estudiante.ApellidoPaterno, estudiante.ApellidoMaterno, estudiante.Nombre, calificacion.NumeroParcial
                 select new ReporteCalificacionDTO
                 {
                     CalificacionId = calificacion.Id,
                     CursoId = curso.Id,
                     Curso = curso.Nombre,
+                    NumeroParcial = calificacion.NumeroParcial,
                     EstudianteId = estudiante.Id,
                     NumeroControl = estudiante.NumeroControl,
                     Estudiante = estudiante.Nombre + " " + estudiante.ApellidoPaterno + " " + estudiante.ApellidoMaterno,

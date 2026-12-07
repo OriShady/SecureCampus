@@ -7,16 +7,14 @@ using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
+    // Perfiles de los jefes de carrera (el unico tipo de jefe del sistema).
+    // El administrador asigna la carrera que coordina cada jefe.
     [Route("api/[controller]")]
     [ApiController]
     [Authorize(Roles = RolAdministrador)]
     public class PerfilesJefesController : ApiBaseController
     {
-        // Permite acceder a la base de datos
         private readonly SecureCampusContext _context;
-
-        // Recibe la conexión a la base de datos
-        // Bitacora de movimientos.
         private readonly AuditoriaService _auditoria;
 
         public PerfilesJefesController(
@@ -28,85 +26,55 @@ namespace SecureCampus.API.Controllers
         }
 
         // GET: api/PerfilesJefes
-        // Obtiene todos los perfiles de jefes
         [HttpGet]
         public async Task<ActionResult<IEnumerable<PerfilJefe>>> GetPerfiles()
         {
-            return await _context.PerfilesJefes.ToListAsync();
+            return await _context.PerfilesJefes.AsNoTracking().ToListAsync();
         }
 
-        // POST: api/PerfilesJefes
-        // Registra un nuevo perfil de jefe
-        [HttpPost]
-        public async Task<ActionResult<PerfilJefe>> PostPerfil(PerfilJefe perfil)
+        // PUT: api/PerfilesJefes/usuario/5/carrera
+        // Asigna (o quita, con null) la carrera que coordina un jefe.
+        // Si la cuenta aun no tiene perfil de jefe, se crea.
+        [HttpPut("usuario/{usuarioId}/carrera")]
+        public async Task<IActionResult> AsignarCarrera(int usuarioId, [FromBody] int? carreraId)
         {
-            var jefeValido = await _context.Usuarios
-                .AnyAsync(u => u.Id == perfil.UsuarioId && u.Rol == RolUsuario.JefeCarrera);
-            if (!jefeValido)
+            var usuario = await _context.Usuarios
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == usuarioId && u.Rol == RolUsuario.JefeCarrera);
+
+            if (usuario == null)
             {
                 return BadRequest(new { mensaje = "La cuenta seleccionada no tiene el rol de jefe de carrera." });
             }
 
-            if (!await _context.Departamentos.AnyAsync(d => d.Id == perfil.DepartamentoId))
+            var perfil = await _context.PerfilesJefes.FirstOrDefaultAsync(p => p.UsuarioId == usuarioId);
+
+            if (carreraId != null)
             {
-                return BadRequest(new { mensaje = "El departamento seleccionado no existe." });
+                if (!await _context.Carreras.AnyAsync(c => c.Id == carreraId))
+                {
+                    return BadRequest(new { mensaje = "La carrera seleccionada no existe." });
+                }
+
+                bool ocupada = await _context.PerfilesJefes.AnyAsync(p =>
+                    p.CarreraId == carreraId && p.UsuarioId != usuarioId);
+
+                if (ocupada)
+                {
+                    return Conflict(new { mensaje = "Esa carrera ya tiene un jefe asignado." });
+                }
             }
-
-            if (await _context.PerfilesJefes.AnyAsync(p => p.UsuarioId == perfil.UsuarioId))
-            {
-                return BadRequest(new { mensaje = "El jefe de carrera ya tiene un perfil departamental asignado." });
-            }
-
-            // El identificador lo asigna la base de datos.
-            perfil.Id = 0;
-
-            // La carrera es opcional al crear el perfil, pero debe existir y estar libre.
-            var errorCarrera = await ValidarCarreraAsync(perfil.CarreraId, null);
-            if (errorCarrera != null) return errorCarrera;
-
-            // El numero de empleado es el mismo identificador del usuario.
-            var numeroControl = await _context.Usuarios
-                .Where(u => u.Id == perfil.UsuarioId)
-                .Select(u => u.NumeroControl)
-                .FirstOrDefaultAsync();
-
-            if (!string.IsNullOrEmpty(numeroControl))
-            {
-                perfil.NumeroEmpleado = numeroControl;
-            }
-
-            _context.PerfilesJefes.Add(perfil);
-
-            _auditoria.Registrar(
-                CategoriaLog.Perfil,
-                "PerfilJefeCreado",
-                $"Se asigno el departamento {perfil.DepartamentoId} al jefe de carrera.",
-                usuarioAfectadoId: perfil.UsuarioId);
-
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(
-                nameof(GetPerfiles),
-                new { id = perfil.Id },
-                perfil
-            );
-        }
-
-        // PUT: api/PerfilesJefes/5/carrera
-        // Asigna (o quita, con null) la carrera que coordina el jefe.
-        // El jefe de esa carrera es quien autoriza las constancias de sus alumnos.
-        [HttpPut("{id}/carrera")]
-        public async Task<IActionResult> AsignarCarrera(int id, [FromBody] int? carreraId)
-        {
-            var perfil = await _context.PerfilesJefes.FindAsync(id);
 
             if (perfil == null)
             {
-                return NotFound(new { mensaje = "El perfil del jefe de carrera no existe." });
+                perfil = new PerfilJefe
+                {
+                    UsuarioId = usuarioId,
+                    NumeroEmpleado = usuario.NumeroControl ?? $"JEF-{usuarioId:D5}",
+                    FechaNombramiento = DateTime.UtcNow
+                };
+                _context.PerfilesJefes.Add(perfil);
             }
-
-            var errorCarrera = await ValidarCarreraAsync(carreraId, perfil.Id);
-            if (errorCarrera != null) return errorCarrera;
 
             var anterior = perfil.CarreraId;
             perfil.CarreraId = carreraId;
@@ -115,35 +83,11 @@ namespace SecureCampus.API.Controllers
                 CategoriaLog.Perfil,
                 "CarreraJefeAsignada",
                 $"Carrera del jefe: {anterior?.ToString() ?? "ninguna"} -> {carreraId?.ToString() ?? "ninguna"}.",
-                usuarioAfectadoId: perfil.UsuarioId);
+                usuarioAfectadoId: usuarioId);
 
             await _context.SaveChangesAsync();
 
-            return Ok(new { mensaje = "Carrera asignada correctamente.", perfil.Id, perfil.CarreraId });
-        }
-
-        // Verifica que la carrera exista y no tenga ya otro jefe.
-        private async Task<ActionResult?> ValidarCarreraAsync(int? carreraId, int? perfilActualId)
-        {
-            if (carreraId == null)
-            {
-                return null;
-            }
-
-            if (!await _context.Carreras.AnyAsync(c => c.Id == carreraId))
-            {
-                return BadRequest(new { mensaje = "La carrera seleccionada no existe." });
-            }
-
-            bool ocupada = await _context.PerfilesJefes.AnyAsync(p =>
-                p.CarreraId == carreraId && p.Id != perfilActualId);
-
-            if (ocupada)
-            {
-                return Conflict(new { mensaje = "Esa carrera ya tiene un jefe asignado." });
-            }
-
-            return null;
+            return Ok(new { mensaje = "Carrera asignada correctamente.", perfil.Id, perfil.UsuarioId, perfil.CarreraId });
         }
     }
 }

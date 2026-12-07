@@ -57,5 +57,8 @@ namespace SecureCampus.API.Models
         /// Fecha y hora UTC del último intento fallido.
         public DateTime? UltimoIntentoFallido { get; set; }
 
+        /// Una cuenta dada de baja no puede iniciar sesion y sus tokens dejan de valer.
+        public bool Activo { get; set; } = true;
+
     }
 }

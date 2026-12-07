@@ -41,7 +41,7 @@ export default function DepartamentosPage() {
             <header className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 className="text-xl font-bold text-gray-800">Gestion de Departamentos</h2>
                 <p className="mt-2 text-gray-600">
-                    Agrega departamentos y luego asigna cada uno a los perfiles de profesores y jefes desde Administracion.
+                    Los departamentos agrupan a los profesores. Asigna el departamento de cada profesor desde Administracion.
                 </p>
             </header>
             <DepartamentosManager />

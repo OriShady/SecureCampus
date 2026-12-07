@@ -3,56 +3,64 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 
-interface Usuario {
+interface Alumno {
     id: number;
-    numeroControl?: string | null;
+    numeroControl: string | null;
     nombre: string;
-    apellidoPaterno: string;
-    correo: string;
-    rol: number;
+    estadoAcademico: number;
+    activo: boolean;
 }
 
 interface Curso {
     id: number;
     nombre: string;
+    carreraClave: string | null;
+    profesor: string;
 }
 
 interface Inscripcion {
     id: number;
     estudianteId: number;
     cursoId: number;
-    estudiante?: Usuario;
+    estudiante?: {
+        numeroControl: string | null;
+        nombre: string;
+        apellidoPaterno: string;
+        apellidoMaterno?: string;
+    } | null;
 }
 
-/// Define el componente para la gestion de matriculacion.
-export default function InscripcionesManager() {
+// Inscripcion de alumnos a materias.
+// El jefe inscribe a alumnos de su carrera; el administrador solo consulta.
+export default function InscripcionesManager({ esJefe }: { esJefe: boolean }) {
     const [cursos, setCursos] = useState<Curso[]>([]);
-    const [estudiantes, setEstudiantes] = useState<Usuario[]>([]);
+    const [alumnos, setAlumnos] = useState<Alumno[]>([]);
     const [inscripciones, setInscripciones] = useState<Inscripcion[]>([]);
-    
+
     const [cursoSeleccionado, setCursoSeleccionado] = useState("");
-    const [busquedaId, setBusquedaId] = useState("");
-    const [alumnoEncontrado, setAlumnoEncontrado] = useState<Usuario | null>(null);
+    const [busqueda, setBusqueda] = useState("");
+    const [alumnoEncontrado, setAlumnoEncontrado] = useState<Alumno | null>(null);
     const [mensaje, setMensaje] = useState({ texto: "", tipo: "" });
 
-    /// Recupera la informacion inicial del servidor.
+    const mostrarError = (error: unknown, porDefecto: string) =>
+        setMensaje({ texto: error instanceof Error ? error.message : porDefecto, tipo: "error" });
+
+    // Materias visibles para el rol y, para el jefe, los alumnos de su carrera.
     useEffect(() => {
         const cargarDatos = async () => {
             try {
-                const cursosData = await api.get("/cursos");
-                setCursos(cursosData);
-
-                const usuariosData: Usuario[] = await api.get("/usuarios");
-                const listaEstudiantes = usuariosData.filter((u: Usuario) => u.rol === 0);
-                setEstudiantes(listaEstudiantes);
+                setCursos(await api.get("/cursos"));
+                if (esJefe) {
+                    setAlumnos(await api.get("/alumnos"));
+                }
             } catch (error) {
-                console.error(error);
+                mostrarError(error, "No se pudieron cargar las materias.");
             }
         };
         cargarDatos();
-    }, []);
+    }, [esJefe]);
 
-    /// Recupera la informacion de matriculacion al detectar un cambio en el identificador del curso.
+    // Lista del grupo seleccionado.
     useEffect(() => {
         const cargarInscripciones = async () => {
             if (!cursoSeleccionado) {
@@ -60,202 +68,204 @@ export default function InscripcionesManager() {
                 return;
             }
             try {
-                const data = await api.get(`/inscripciones/curso/${cursoSeleccionado}`);
-                setInscripciones(data);
+                setInscripciones(await api.get(`/inscripciones/curso/${cursoSeleccionado}`));
             } catch (error) {
-                console.error(error);
+                mostrarError(error, "No se pudo cargar la lista del grupo.");
             }
         };
         cargarInscripciones();
     }, [cursoSeleccionado]);
 
-    /// Ejecuta la busqueda de un estudiante mediante su numero de control.
-    const buscarAlumnoPorId = (e: React.MouseEvent) => {
+    // Busca al alumno por su numero de control dentro de la carrera.
+    const buscarAlumno = (e: React.MouseEvent | React.KeyboardEvent) => {
         e.preventDefault();
         setMensaje({ texto: "", tipo: "" });
-        
-        const numeroBuscado = busquedaId.trim().toUpperCase();
+
+        const numeroBuscado = busqueda.trim().toUpperCase();
         if (!numeroBuscado) return;
 
-        const resultado = estudiantes.find(est => est.numeroControl?.toUpperCase() === numeroBuscado);
-        
-        if (resultado) {
-            const yaInscrito = inscripciones.some(insc => insc.estudianteId === resultado.id);
-            if (yaInscrito) {
-                setAlumnoEncontrado(null);
-                setMensaje({ texto: "El alumno ya se encuentra en la lista de esta materia.", tipo: "error" });
-                return;
-            }
-            setAlumnoEncontrado(resultado);
+        const resultado = alumnos.find((a) => a.numeroControl?.toUpperCase() === numeroBuscado);
+        setAlumnoEncontrado(null);
+
+        if (!resultado) {
+            setMensaje({ texto: "No hay ningun alumno de tu carrera con ese numero de control.", tipo: "error" });
+        } else if (!resultado.activo || resultado.estadoAcademico !== 0) {
+            setMensaje({ texto: "El alumno no esta activo; no se puede inscribir.", tipo: "error" });
+        } else if (inscripciones.some((i) => i.estudianteId === resultado.id)) {
+            setMensaje({ texto: "El alumno ya se encuentra en la lista de esta materia.", tipo: "error" });
         } else {
-            setAlumnoEncontrado(null);
-            setMensaje({ texto: "No se encontro ningun estudiante con ese numero de control.", tipo: "error" });
+            setAlumnoEncontrado(resultado);
         }
     };
 
-    /// Ejecuta la peticion de matriculacion hacia el servidor.
-    const handleSubmit = async (e: React.FormEvent) => {
+    const inscribir = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!alumnoEncontrado) return;
 
         try {
-            const payload = {
+            const nueva: Inscripcion = await api.post("/inscripciones", {
                 estudianteId: alumnoEncontrado.id,
-                cursoId: parseInt(cursoSeleccionado)
-            };
-
-            const nuevaInscripcion = await api.post("/inscripciones", payload);
-            setMensaje({ texto: "Matriculacion procesada correctamente.", tipo: "exito" });
-            
-            setInscripciones([...inscripciones, { ...nuevaInscripcion, estudiante: alumnoEncontrado }]);
-            setAlumnoEncontrado(null);
-            setBusquedaId("");
-        } catch (error) {
-            setMensaje({
-                texto: error instanceof Error ? error.message : "Fallo en el procesamiento. Es posible que el registro ya exista.",
-                tipo: "error"
+                cursoId: Number(cursoSeleccionado),
             });
+            const [nombre, ...apellidos] = alumnoEncontrado.nombre.trim().split(" ");
+            setInscripciones((actuales) => [...actuales, {
+                ...nueva,
+                estudiante: { numeroControl: alumnoEncontrado.numeroControl, nombre, apellidoPaterno: apellidos.join(" ") },
+            }]);
+            setMensaje({ texto: `${alumnoEncontrado.numeroControl} inscrito correctamente.`, tipo: "exito" });
+            setAlumnoEncontrado(null);
+            setBusqueda("");
+        } catch (error) {
+            mostrarError(error, "No se pudo inscribir al alumno.");
         }
     };
 
-    /// Ejecuta la peticion de eliminacion hacia el servidor para dar de baja un alumno.
-    const handleDarDeBaja = async (idInscripcion: number) => {
-        const confirmar = window.confirm("¿Confirma que desea dar de baja a este alumno del curso?");
-        if (!confirmar) return;
+    const darDeBaja = async (inscripcion: Inscripcion) => {
+        if (!window.confirm("¿Dar de baja a este alumno de la materia?")) return;
 
         try {
-            await api.delete(`/inscripciones/${idInscripcion}`);
-            // Actualiza la lista en pantalla filtrando el registro eliminado
-            setInscripciones(inscripciones.filter(insc => insc.id !== idInscripcion));
-            setMensaje({ texto: "Alumno dado de baja exitosamente.", tipo: "exito" });
+            await api.delete(`/inscripciones/${inscripcion.id}`);
+            setInscripciones((actuales) => actuales.filter((i) => i.id !== inscripcion.id));
+            setMensaje({ texto: "Alumno dado de baja de la materia.", tipo: "exito" });
         } catch (error) {
-            setMensaje({ texto: "Ocurrio un error al intentar dar de baja al alumno.", tipo: "error" });
+            mostrarError(error, "No se pudo dar de baja al alumno.");
         }
     };
 
-    const cursoActual = cursos.find(c => c.id.toString() === cursoSeleccionado);
+    const cursoActual = cursos.find((c) => c.id.toString() === cursoSeleccionado);
+    const etiquetaCurso = (c: Curso) => (esJefe || !c.carreraClave ? c.nombre : `[${c.carreraClave}] ${c.nombre}`);
+
+    const selectorCurso = (
+        <select
+            aria-label="Materia"
+            className="w-full rounded border border-blue-300/30 bg-blue-900 p-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+            value={cursoSeleccionado}
+            onChange={(e) => {
+                setCursoSeleccionado(e.target.value);
+                setAlumnoEncontrado(null);
+                setBusqueda("");
+                setMensaje({ texto: "", tipo: "" });
+            }}
+            required
+        >
+            <option value="">Elige una materia...</option>
+            {cursos.map((curso) => <option key={curso.id} value={curso.id}>{etiquetaCurso(curso)}</option>)}
+        </select>
+    );
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
-                <div className="bg-blue-950 p-6 rounded-xl shadow-md border border-gray-200">
-                    <h3 className="text-lg font-bold text-white mb-4 border-b border-blue-800 pb-2">Matricular Estudiante</h3>
-                    
+                <div className="rounded-xl border border-gray-200 bg-blue-950 p-6 shadow-md">
+                    <h3 className="mb-4 border-b border-blue-800 pb-2 text-lg font-bold text-white">
+                        {esJefe ? "Inscribir alumno" : "Consultar grupo"}
+                    </h3>
+
                     {mensaje.texto && (
-                        <div className={`p-3 mb-4 rounded text-sm font-semibold ${mensaje.tipo === "exito" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                        <div role="alert" className={`mb-4 rounded p-3 text-sm font-semibold ${mensaje.tipo === "exito" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                             <p>{mensaje.texto}</p>
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <label className="block text-blue-100 text-xs font-semibold mb-1">Seleccionar Curso</label>
-                            <select 
-                                className="w-full p-2 bg-blue-900 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500"
-                                value={cursoSeleccionado}
-                                onChange={(e) => {
-                                    setCursoSeleccionado(e.target.value);
-                                    setAlumnoEncontrado(null);
-                                    setBusquedaId("");
-                                    setMensaje({ texto: "", tipo: "" });
-                                }}
-                                required
-                            >
-                                <option value="">Elija un curso...</option>
-                                {cursos.map(curso => (
-                                    <option key={curso.id} value={curso.id}>{curso.nombre}</option>
-                                ))}
-                            </select>
-                        </div>
-
-                        {cursoSeleccionado && (
-                            <div className="bg-blue-900/50 p-4 rounded-lg border border-blue-800">
-                                <label className="block text-blue-100 text-xs font-semibold mb-2">Numero de control del alumno</label>
-                                <div className="flex gap-2 mb-2">
-                                    <input 
-                                        type="text" 
-                                        autoComplete="off"
-                                        placeholder="Ej. SIS2847" 
-                                        className="w-full p-2 bg-white/10 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" 
-                                        value={busquedaId}
-                                        onChange={(e) => setBusquedaId(e.target.value)}
-                                    />
-                                    <button 
-                                        onClick={buscarAlumnoPorId}
-                                        type="button"
-                                        className="bg-blue-700 hover:bg-blue-600 text-white px-4 py-2 rounded text-sm font-semibold transition-colors"
-                                    >
-                                        Buscar
-                                    </button>
-                                </div>
-
-                                {alumnoEncontrado && (
-                                    <div className="mt-4 p-3 bg-green-900/40 border border-green-700 rounded text-green-100 text-sm">
-                                        <p className="font-semibold border-b border-green-800/50 pb-1 mb-1">Alumno Listo para Registro:</p>
-                                        <p>{alumnoEncontrado.numeroControl} — {alumnoEncontrado.nombre} {alumnoEncontrado.apellidoPaterno}</p>
-                                    </div>
-                                )}
+                    {esJefe ? (
+                        <form onSubmit={inscribir} className="space-y-4">
+                            <div>
+                                <label className="mb-1 block text-xs font-semibold text-blue-100">Materia</label>
+                                {selectorCurso}
                             </div>
-                        )}
 
-                        <button 
-                            type="submit" 
-                            disabled={!cursoSeleccionado || !alumnoEncontrado}
-                            className="w-full bg-orange-500 text-white font-bold py-2 px-4 rounded hover:bg-orange-600 transition-colors text-sm uppercase mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            Confirmar Matriculacion
-                        </button>
-                    </form>
+                            {cursoSeleccionado && (
+                                <div className="rounded-lg border border-blue-800 bg-blue-900/50 p-4">
+                                    <label htmlFor="buscar-numero" className="mb-2 block text-xs font-semibold text-blue-100">Numero de control del alumno</label>
+                                    <div className="mb-2 flex gap-2">
+                                        <input
+                                            id="buscar-numero"
+                                            type="text"
+                                            autoComplete="off"
+                                            placeholder="Ej. SIS2847"
+                                            className="w-full rounded border border-blue-300/30 bg-white/10 p-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                                            value={busqueda}
+                                            onChange={(e) => setBusqueda(e.target.value)}
+                                            onKeyDown={(e) => { if (e.key === "Enter") buscarAlumno(e); }}
+                                        />
+                                        <button onClick={buscarAlumno} type="button"
+                                            className="rounded bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-600">
+                                            Buscar
+                                        </button>
+                                    </div>
+
+                                    {alumnoEncontrado && (
+                                        <div className="mt-4 rounded border border-green-700 bg-green-900/40 p-3 text-sm text-green-100">
+                                            <p className="mb-1 border-b border-green-800/50 pb-1 font-semibold">Alumno listo para inscribir:</p>
+                                            <p>{alumnoEncontrado.numeroControl} — {alumnoEncontrado.nombre}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            <button type="submit" disabled={!cursoSeleccionado || !alumnoEncontrado}
+                                className="mt-2 w-full rounded bg-orange-500 px-4 py-2 text-sm font-bold uppercase text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50">
+                                Confirmar inscripcion
+                            </button>
+                        </form>
+                    ) : (
+                        <div>
+                            <label className="mb-1 block text-xs font-semibold text-blue-100">Materia</label>
+                            {selectorCurso}
+                        </div>
+                    )}
                 </div>
             </div>
 
-            <div className="lg:col-span-7 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm lg:col-span-7">
                 <div className="mb-4 border-b pb-2">
                     <h3 className="text-lg font-bold text-blue-900">
-                        {cursoActual ? `Lista de Clase: ${cursoActual.nombre}` : "Panel de Grupo"}
+                        {cursoActual ? `Lista de clase: ${cursoActual.nombre}` : "Lista de clase"}
                     </h3>
                     {cursoActual && (
-                        <p className="text-sm text-gray-500 mt-1">Total de alumnos inscritos: {inscripciones.length}</p>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Profesor: {cursoActual.profesor} · Alumnos inscritos: {inscripciones.length}
+                        </p>
                     )}
                 </div>
-                
+
                 {!cursoSeleccionado ? (
-                    <div className="flex justify-center items-center h-32 bg-slate-50 rounded border border-dashed border-gray-300">
-                        <p className="text-gray-500 text-sm">Seleccione un curso a la izquierda para visualizar los registros.</p>
+                    <div className="flex h-32 items-center justify-center rounded border border-dashed border-gray-300 bg-slate-50">
+                        <p className="text-sm text-gray-500">Selecciona una materia para ver su lista.</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                        <table className="w-full border-collapse text-left">
                             <thead>
                                 <tr className="bg-slate-100 text-blue-900">
-                                    <th className="p-3 font-semibold text-sm w-28">No. de control</th>
-                                    <th className="p-3 font-semibold text-sm">Nombre del Estudiante</th>
-                                    <th className="p-3 font-semibold text-sm text-center">Acciones</th>
+                                    <th className="w-28 p-3 text-sm font-semibold">No. de control</th>
+                                    <th className="p-3 text-sm font-semibold">Alumno</th>
+                                    {esJefe && <th className="p-3 text-center text-sm font-semibold">Acciones</th>}
                                 </tr>
                             </thead>
                             <tbody>
                                 {inscripciones.map((inscripcion) => (
                                     <tr key={inscripcion.id} className="border-b border-gray-100 hover:bg-slate-50">
-                                        <td className="p-3 text-sm text-gray-600 font-mono">{inscripcion.estudiante?.numeroControl ?? inscripcion.estudianteId}</td>
+                                        <td className="p-3 font-mono text-sm text-gray-600">{inscripcion.estudiante?.numeroControl ?? inscripcion.estudianteId}</td>
                                         <td className="p-3 text-sm font-bold text-gray-800">
-                                            {inscripcion.estudiante ? `${inscripcion.estudiante.nombre} ${inscripcion.estudiante.apellidoPaterno}` : "Registro incompleto"}
+                                            {inscripcion.estudiante
+                                                ? [inscripcion.estudiante.nombre, inscripcion.estudiante.apellidoPaterno, inscripcion.estudiante.apellidoMaterno].filter(Boolean).join(" ")
+                                                : "Registro incompleto"}
                                         </td>
-                                        <td className="p-3 text-sm text-center">
-                                            <button 
-                                                onClick={() => handleDarDeBaja(inscripcion.id)}
-                                                className="text-red-500 hover:text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors"
-                                            >
-                                                Eliminar
-                                            </button>
-                                        </td>
+                                        {esJefe && (
+                                            <td className="p-3 text-center text-sm">
+                                                <button onClick={() => darDeBaja(inscripcion)}
+                                                    className="text-xs font-semibold uppercase tracking-wider text-red-500 transition-colors hover:text-red-700">
+                                                    Dar de baja
+                                                </button>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                         {inscripciones.length === 0 && (
-                            <p className="text-center text-gray-500 text-sm p-8 bg-slate-50 mt-2 rounded">
-                                El grupo se encuentra vacio.
-                            </p>
+                            <p className="mt-2 rounded bg-slate-50 p-8 text-center text-sm text-gray-500">El grupo no tiene alumnos inscritos.</p>
                         )}
                     </div>
                 )}

@@ -1,47 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import CursosManager from "../../../components/CursosManager";
+import SoloRoles from "../../../components/SoloRoles";
 
-// Define la vista para la gestion de cursos, exclusiva para administradores.
+// Materias: el jefe de carrera las administra; el administrador solo consulta.
 export default function CursosPage() {
-    const [autorizado, setAutorizado] = useState(false);
-    const [verificando, setVerificando] = useState(true);
-    const router = useRouter();
-
-    // Valida que solo el Administrador (Rol 2) pueda ver esta pagina.
-    useEffect(() => {
-        const data = localStorage.getItem("usuario");
-        if (data) {
-            const usuario = JSON.parse(data);
-            if (usuario.rol === 2) {
-                // eslint-disable-next-line react-hooks/set-state-in-effect
-                setAutorizado(true);
-            }
-        }
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setVerificando(false);
-    }, []);
-
-    if (verificando) return <div className="p-8 text-center">Verificando accesos...</div>;
-    
-    if (!autorizado) {
-        return (
-            <div className="bg-red-50 p-8 rounded-lg border border-red-200 text-center max-w-2xl mx-auto mt-10">
-                <h2 className="text-2xl font-bold text-red-800">Acceso Denegado</h2>
-                <p className="text-red-600">Modulo exclusivo para administradores.</p>
-            </div>
-        );
-    }
-
     return (
-        <div className="max-w-7xl mx-auto space-y-6">
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                <h2 className="text-xl font-bold text-gray-800">Gestion de Cursos</h2>
-                <p className="text-gray-600 mt-2">Crea los grupos y asigna a los profesores responsables.</p>
-            </div>
-            <CursosManager />
-        </div>
+        <SoloRoles roles={[2, 3]}>
+            {(rol) => (
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                        <h2 className="text-xl font-bold text-gray-800">Materias</h2>
+                        <p className="mt-2 text-gray-600">
+                            {rol === 3
+                                ? "Crea las materias (grupos) de tu carrera y asigna al profesor que las imparte."
+                                : "Consulta las materias de todas las carreras. Las administra el jefe de cada carrera."}
+                        </p>
+                    </div>
+                    <CursosManager esJefe={rol === 3} />
+                </div>
+            )}
+        </SoloRoles>
     );
 }

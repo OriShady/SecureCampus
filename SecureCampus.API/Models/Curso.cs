@@ -24,6 +24,10 @@ namespace SecureCampus.API.Models
         [Required(ErrorMessage = "El profesor es obligatorio.")]
         public int ProfesorId { get; set; }
 
+        /// Carrera a la que pertenece la materia. Solo el jefe de esa
+        /// carrera puede modificarla e inscribir alumnos en ella.
+        public int CarreraId { get; set; }
+
         /// Propiedad de navegacion hacia la entidad Usuario correspondiente al profesor.
         public Usuario? Profesor { get; set; }
     }

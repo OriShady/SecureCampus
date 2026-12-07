@@ -16,16 +16,18 @@ interface Departamento {
     nombre: string;
 }
 
-interface PerfilDepartamental {
+interface PerfilProfesor {
     usuarioId: number;
     departamentoId: number;
 }
 
+// Asigna un departamento a los profesores registrados sin perfil.
+// Los departamentos solo agrupan profesores; ya no tienen jefe.
+
 export default function AsignarDepartamentos() {
     const [usuarios, setUsuarios] = useState<Usuario[]>([]);
     const [departamentos, setDepartamentos] = useState<Departamento[]>([]);
-    const [profesores, setProfesores] = useState<PerfilDepartamental[]>([]);
-    const [jefes, setJefes] = useState<PerfilDepartamental[]>([]);
+    const [profesores, setProfesores] = useState<PerfilProfesor[]>([]);
     const [usuarioId, setUsuarioId] = useState("");
     const [departamentoId, setDepartamentoId] = useState("");
     const [cargando, setCargando] = useState(true);
@@ -36,16 +38,14 @@ export default function AsignarDepartamentos() {
     useEffect(() => {
         const cargarDatos = async () => {
             try {
-                const [usuariosData, departamentosData, profesoresData, jefesData] = await Promise.all([
+                const [usuariosData, departamentosData, profesoresData] = await Promise.all([
                     api.get("/usuarios"),
                     api.get("/departamentos"),
                     api.get("/perfilesprofesores"),
-                    api.get("/perfilesjefes"),
                 ]);
                 setUsuarios(usuariosData);
                 setDepartamentos(departamentosData);
                 setProfesores(profesoresData);
-                setJefes(jefesData);
             } catch (err) {
                 console.error(err);
                 setError(err instanceof Error ? err.message : "No se pudieron cargar los perfiles.");
@@ -57,15 +57,8 @@ export default function AsignarDepartamentos() {
         cargarDatos();
     }, []);
 
-    const usuariosPendientes = usuarios.filter((usuario) => {
-        if (usuario.rol === 1) {
-            return !profesores.some((perfil) => perfil.usuarioId === usuario.id);
-        }
-        if (usuario.rol === 3) {
-            return !jefes.some((perfil) => perfil.usuarioId === usuario.id);
-        }
-        return false;
-    });
+    const usuariosPendientes = usuarios.filter((usuario) =>
+        usuario.rol === 1 && !profesores.some((perfil) => perfil.usuarioId === usuario.id));
 
     const asignarDepartamento = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -76,27 +69,16 @@ export default function AsignarDepartamentos() {
         setError("");
         setMensaje("");
         try {
-            const idDepartamento = Number(departamentoId);
-            if (usuario.rol === 1) {
-                const perfil = await api.post("/perfilesprofesores", {
-                    numeroEmpleado: `DOC-${usuario.id.toString().padStart(5, "0")}`,
-                    usuarioId: usuario.id,
-                    departamentoId: idDepartamento,
-                });
-                setProfesores((actuales) => [...actuales, perfil]);
-            } else {
-                const perfil = await api.post("/perfilesjefes", {
-                    numeroEmpleado: `JEF-${usuario.id.toString().padStart(5, "0")}`,
-                    fechaNombramiento: new Date().toISOString(),
-                    usuarioId: usuario.id,
-                    departamentoId: idDepartamento,
-                });
-                setJefes((actuales) => [...actuales, perfil]);
-            }
+            const perfil = await api.post("/perfilesprofesores", {
+                numeroEmpleado: `DOC-${usuario.id.toString().padStart(5, "0")}`,
+                usuarioId: usuario.id,
+                departamentoId: Number(departamentoId),
+            });
+            setProfesores((actuales) => [...actuales, perfil]);
 
             setUsuarioId("");
             setDepartamentoId("");
-            setMensaje(`Perfil departamental asignado a ${usuario.nombre} ${usuario.apellidoPaterno}.`);
+            setMensaje(`Departamento asignado a ${usuario.nombre} ${usuario.apellidoPaterno}.`);
         } catch (err) {
             console.error(err);
             setError(err instanceof Error ? err.message : "No se pudo asignar el departamento.");
@@ -107,9 +89,9 @@ export default function AsignarDepartamentos() {
 
     return (
         <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-            <h3 className="mb-2 text-lg font-bold text-blue-900">Perfiles de profesores y jefes</h3>
+            <h3 className="mb-2 text-lg font-bold text-blue-900">Departamento de profesores</h3>
             <p className="mb-5 text-sm text-gray-600">
-                Asigna un departamento a las cuentas existentes que aun no tienen su perfil institucional. Esto habilita los listados e informes departamentales.
+                Asigna un departamento a los profesores que aun no tienen uno. Los departamentos solo agrupan a los profesores.
             </p>
 
             {error && <p role="alert" className="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -119,7 +101,7 @@ export default function AsignarDepartamentos() {
                 <p className="text-sm text-gray-500">Cargando cuentas y departamentos...</p>
             ) : usuariosPendientes.length === 0 ? (
                 <p className="rounded border border-dashed border-gray-200 bg-slate-50 p-4 text-sm text-gray-600">
-                    Todas las cuentas de profesores y jefes tienen un perfil departamental.
+                    Todos los profesores tienen un departamento asignado.
                 </p>
             ) : (
                 <form onSubmit={asignarDepartamento} className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end">
@@ -132,10 +114,10 @@ export default function AsignarDepartamentos() {
                             className="w-full rounded border border-gray-300 bg-white p-2 text-sm text-gray-800"
                             required
                         >
-                            <option value="">Selecciona profesor o jefe...</option>
+                            <option value="">Selecciona un profesor...</option>
                             {usuariosPendientes.map((usuario) => (
                                 <option key={usuario.id} value={usuario.id}>
-                                    {usuario.rol === 1 ? "Profesor" : "Jefe"} — {usuario.nombre} {usuario.apellidoPaterno} ({usuario.correo})
+                                    {usuario.nombre} {usuario.apellidoPaterno} ({usuario.correo})
                                 </option>
                             ))}
                         </select>

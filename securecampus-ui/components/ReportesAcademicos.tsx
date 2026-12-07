@@ -7,6 +7,7 @@ interface ReporteCalificacion {
     calificacionId: number;
     cursoId: number;
     curso: string;
+    numeroParcial: number;
     estudianteId: number;
     numeroControl: string | null;
     estudiante: string;
@@ -36,12 +37,12 @@ export default function ReportesAcademicos() {
                 if (usuario.rol !== 3) {
                     throw new Error("Este modulo es exclusivo para jefes de carrera.");
                 }
-                setRegistros(await api.get(`/calificaciones/departamento/${usuario.id}`));
+                setRegistros(await api.get("/calificaciones/carrera"));
             } catch (err) {
                 console.error(err);
                 setError(err instanceof Error
                     ? err.message
-                    : "No se pudo cargar el reporte del departamento.");
+                    : "No se pudo cargar el reporte de la carrera.");
             } finally {
                 setCargando(false);
             }
@@ -62,7 +63,7 @@ export default function ReportesAcademicos() {
         <section className="printable-area mx-auto w-full max-w-6xl space-y-6">
             <header className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 className="text-xl font-bold text-gray-800">Reportes Academicos</h2>
-                <p className="mt-2 text-gray-600">Consulta de solo lectura para las materias impartidas en tu departamento.</p>
+                <p className="mt-2 text-gray-600">Consulta de solo lectura de las calificaciones de las materias de tu carrera.</p>
             </header>
 
             {error && <p role="alert" className="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
@@ -103,6 +104,7 @@ export default function ReportesAcademicos() {
                                         <th className="p-3 text-sm">Grupo / materia</th>
                                         <th className="p-3 text-sm">No. de control</th>
                                         <th className="p-3 text-sm">Alumno</th>
+                                        <th className="p-3 text-center text-sm">Parcial</th>
                                         <th className="p-3 text-right text-sm">Calificacion</th>
                                     </tr>
                                 </thead>
@@ -112,6 +114,7 @@ export default function ReportesAcademicos() {
                                             <td className="border-b border-gray-200 p-3 text-sm font-medium text-gray-800">{registro.curso}</td>
                                             <td className="border-b border-gray-200 p-3 font-mono text-sm text-gray-700">{registro.numeroControl ?? "—"}</td>
                                             <td className="border-b border-gray-200 p-3 text-sm text-gray-700">{registro.estudiante.trim()}</td>
+                                            <td className="border-b border-gray-200 p-3 text-center text-sm text-gray-700">{registro.numeroParcial}</td>
                                             <td className="border-b border-gray-200 p-3 text-right font-mono text-sm text-gray-700">{registro.valor}</td>
                                         </tr>
                                     ))}
@@ -121,7 +124,7 @@ export default function ReportesAcademicos() {
                     ) : (
                         <p className="rounded border border-dashed border-gray-200 bg-slate-50 p-8 text-center text-sm text-gray-500">
                             {registros.length === 0
-                                ? "Aun no hay calificaciones registradas para las materias de tu departamento."
+                                ? "Aun no hay calificaciones registradas para las materias de tu carrera."
                                 : "No hay resultados para esa busqueda."}
                         </p>
                     )}

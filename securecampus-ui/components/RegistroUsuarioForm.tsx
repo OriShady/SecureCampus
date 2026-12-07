@@ -72,9 +72,9 @@ export default function RegistroUsuarioForm() {
                 password,
                 telefono,
                 rol: parseInt(rol),
-                // Estudiante: su carrera. Jefe: la carrera que coordina (opcional).
+                // Estudiante: su carrera. Jefe: la carrera que coordina. Profesor: su departamento.
                 carreraId: (rol === "0" || rol === "3") && carreraId !== "" ? parseInt(carreraId) : null,
-                departamentoId: (rol === "1" || rol === "3") && departamentoId !== "" ? parseInt(departamentoId) : null
+                departamentoId: rol === "1" && departamentoId !== "" ? parseInt(departamentoId) : null
             };
 
             // El sistema genera el numero de control y el correo institucional.
@@ -163,17 +163,17 @@ export default function RegistroUsuarioForm() {
                     {rol === "3" && (
                         <div>
                             <label className="block text-blue-100 text-xs font-semibold mb-1">Carrera que coordina</label>
-                            <select className="w-full p-2 bg-blue-900 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" value={carreraId} onChange={(e) => setCarreraId(e.target.value)}>
-                                <option value="">Asignar despues...</option>
+                            <select className="w-full p-2 bg-blue-900 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" value={carreraId} onChange={(e) => setCarreraId(e.target.value)} required>
+                                <option value="">Seleccione una carrera...</option>
                                 {carreras.map(c => (
                                     <option key={c.id} value={c.id}>{c.clave} — {c.nombre}</option>
                                 ))}
                             </select>
-                            <p className="mt-1 text-xs text-blue-200">Autoriza las constancias de inscripcion de los alumnos de esa carrera.</p>
+                            <p className="mt-1 text-xs text-blue-200">Administra las materias, profesores, alumnos y constancias de esa carrera.</p>
                         </div>
                     )}
 
-                    {(rol === "1" || rol === "3") && (
+                    {rol === "1" && (
                         <div>
                             <label className="block text-blue-100 text-xs font-semibold mb-1">Departamento asignado</label>
                             <select

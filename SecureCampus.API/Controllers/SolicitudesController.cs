@@ -111,14 +111,11 @@ namespace SecureCampus.API.Controllers
 
             if (EsRol(RolUsuario.JefeCarrera))
             {
-                int? carreraId = await CarreraDelJefeAsync();
+                int? carreraId = await CarreraDelJefeAsync(_context);
 
                 if (carreraId == null)
                 {
-                    return Conflict(new
-                    {
-                        mensaje = "No tienes una carrera asignada. Pide al administrador que te asigne una."
-                    });
+                    return SinCarreraAsignada();
                 }
 
                 consulta = consulta.Where(s => s.CarreraId == carreraId);
@@ -276,17 +273,6 @@ namespace SecureCampus.API.Controllers
             return File(pdf, "application/pdf", $"Constancia_{datos.NumeroControl}_{Folio(solicitud.Id)}.pdf");
         }
 
-        // Carrera que coordina el jefe autenticado.
-        private async Task<int?> CarreraDelJefeAsync()
-        {
-            int jefeId = UsuarioActualId;
-
-            return await _context.PerfilesJefes
-                .Where(p => p.UsuarioId == jefeId)
-                .Select(p => p.CarreraId)
-                .FirstOrDefaultAsync();
-        }
-
         // Valida que la solicitud exista, siga pendiente y sea de la carrera del jefe.
         private async Task<(Solicitud? Solicitud, IActionResult? Error)> ObtenerParaRevisionAsync(int id)
         {
@@ -297,7 +283,7 @@ namespace SecureCampus.API.Controllers
                 return (null, NotFound(new { mensaje = "La solicitud no existe." }));
             }
 
-            int? carreraId = await CarreraDelJefeAsync();
+            int? carreraId = await CarreraDelJefeAsync(_context);
 
             if (carreraId == null || solicitud.CarreraId != carreraId)
             {

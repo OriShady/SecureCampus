@@ -12,5 +12,6 @@ namespace SecureCampus.API.DTOs
         public string Correo { get; set; } = string.Empty;
         public string Telefono { get; set; } = string.Empty;
         public RolUsuario Rol { get; set; }
+        public bool Activo { get; set; }
     }
 }

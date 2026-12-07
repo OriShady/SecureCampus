@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
 using System.Text;
 using SecureCampus.API.Services;
 using Microsoft.OpenApi;
@@ -51,6 +52,7 @@ builder.Services.AddScoped<AuditoriaService>();
 
 // Genera numeros de control y correos institucionales.
 builder.Services.AddScoped<IdentificadorService>();
+builder.Services.AddScoped<RegistroUsuarioService>();
 
 
 // Obtener la configuracion JWT.
@@ -85,6 +87,25 @@ builder.Services.AddAuthentication(
                 Encoding.UTF8.GetBytes(jwtKey)),
 
             ClockSkew = TimeSpan.Zero
+        };
+
+        // Una cuenta dada de baja deja de tener acceso de inmediato,
+        // aunque su token todavia no haya expirado.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                var valor = contexto.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var db = contexto.HttpContext.RequestServices.GetRequiredService<SecureCampusContext>();
+
+                bool activo = int.TryParse(valor, out int usuarioId) &&
+                    await db.Usuarios.AnyAsync(u => u.Id == usuarioId && u.Activo);
+
+                if (!activo)
+                {
+                    contexto.Fail("La cuenta fue dada de baja.");
+                }
+            }
         };
     });
 

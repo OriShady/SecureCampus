@@ -86,6 +86,10 @@ namespace SecureCampus.API.Data
                 .HasIndex(p => p.CarreraId)
                 .IsUnique();
 
+            // Materias de cada carrera.
+            modelBuilder.Entity<Curso>()
+                .HasIndex(c => c.CarreraId);
+
             // Solicitudes: el estudiante y el jefe que la reviso son usuarios.
             modelBuilder.Entity<Solicitud>()
                 .HasOne(s => s.Estudiante)

@@ -3,7 +3,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SecureCampus.API.Models
 {
-    /// Define el modelo para el perfil del jefe.
+    /// Perfil del jefe de carrera. Es el unico tipo de jefe del sistema:
+    /// coordina una carrera y administra sus materias, profesores y alumnos.
     public class PerfilJefe
     {
         /// Define el identificador principal.
@@ -23,12 +24,8 @@ namespace SecureCampus.API.Models
         [Required]
         public int UsuarioId { get; set; }
 
-        /// Define la llave foranea hacia el departamento.
-        [Required]
-        public int DepartamentoId { get; set; }
-
-        /// Carrera que coordina el jefe. Autoriza las solicitudes
-        /// (constancias) de los alumnos de esa carrera. Una carrera tiene un solo jefe.
+        /// Carrera que coordina el jefe. Una carrera tiene un solo jefe.
+        /// Mientras no tenga carrera asignada no puede operar.
         public int? CarreraId { get; set; }
     }
 }

@@ -77,6 +77,9 @@ namespace SecureCampus.API.Migrations
                     b.Property<int>("CantidadParciales")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("CarreraId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -86,6 +89,8 @@ namespace SecureCampus.API.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CarreraId");
 
                     b.HasIndex("ProfesorId");
 
@@ -259,9 +264,6 @@ namespace SecureCampus.API.Migrations
                     b.Property<int?>("CarreraId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("DepartamentoId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<DateTime>("FechaNombramiento")
                         .HasColumnType("TEXT");
 
@@ -353,6 +355,9 @@ namespace SecureCampus.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Activo")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ApellidoMaterno")

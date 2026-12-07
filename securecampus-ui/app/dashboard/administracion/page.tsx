@@ -51,8 +51,8 @@ export default function Administracion() {
             </div>
             
             <div className="space-y-6">
-                <AsignarDepartamentos />
                 <JefesCarreras />
+                <AsignarDepartamentos />
                 <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
                     <div className="xl:col-span-5">
                         <RegistroUsuarioForm />

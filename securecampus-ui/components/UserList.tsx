@@ -12,6 +12,7 @@ interface Usuario {
     apellidoMaterno: string;
     correo: string;
     rol: number;
+    activo: boolean;
 }
 
 // Define el componente para visualizar los usuarios registrados en formato de tabla.
@@ -104,6 +105,11 @@ export default function UserList() {
                                 <span className="px-3 py-1 bg-blue-100 text-blue-900 rounded-full text-xs font-bold tracking-wide">
                                     {getNombreRol(user.rol)}
                                 </span>
+                                {!user.activo && (
+                                    <span className="ml-2 px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold tracking-wide">
+                                        Baja
+                                    </span>
+                                )}
                             </td>
                         </tr>
                     ))}

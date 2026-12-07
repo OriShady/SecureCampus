@@ -178,6 +178,23 @@ namespace SecureCampus.API.Controllers
                 });
             }
 
+            // Una cuenta dada de baja no puede entrar aunque la contraseña sea correcta.
+            if (!usuario.Activo)
+            {
+                RegistrarLog(
+                    "AccesoDenegado",
+                    "Intento de acceso de una cuenta dada de baja.",
+                    usuario.Id
+                );
+
+                await _context.SaveChangesAsync();
+
+                return StatusCode(403, new
+                {
+                    mensaje = "Tu cuenta esta dada de baja. Contacta a tu jefe de carrera o al administrador."
+                });
+            }
+
             // Actualiza el hash si el algoritmo cambio de parametros.
             if (requiereRehash)
             {

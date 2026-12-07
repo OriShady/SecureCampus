@@ -30,28 +30,57 @@ namespace SecureCampus.API.Controllers
         /// Entidad de inscripcion a registrar.
         /// Confirmacion de la creacion o error de validacion.
         
-    [Authorize(Roles = RolAdministrador)]
+    // El jefe inscribe alumnos activos de su carrera en materias de su carrera.
+    [Authorize(Roles = RolJefeCarrera)]
     [HttpPost]
     public async Task<ActionResult<Inscripcion>> PostInscripcion(
         Inscripcion inscripcion)
     {
         // El identificador lo asigna la base de datos.
         inscripcion.Id = 0;
+        inscripcion.Estudiante = null;
+        inscripcion.Curso = null;
 
-        // Verifica que el alumno exista y tenga rol de estudiante.
-        bool esEstudiante = await _context.Usuarios.AnyAsync(u =>
-            u.Id == inscripcion.EstudianteId &&
-            u.Rol == RolUsuario.Estudiante);
+        int? carreraId = await CarreraDelJefeAsync(_context);
+        if (carreraId == null) return SinCarreraAsignada();
 
-        if (!esEstudiante)
+        // Verifica que el curso exista y sea de su carrera.
+        var cursoCarreraId = await _context.Cursos
+            .Where(c => c.Id == inscripcion.CursoId)
+            .Select(c => (int?)c.CarreraId)
+            .FirstOrDefaultAsync();
+
+        if (cursoCarreraId == null)
         {
-            return BadRequest(new { mensaje = "El usuario seleccionado no es un estudiante." });
+            return NotFound(new { mensaje = "La materia no existe." });
         }
 
-        // Verifica que el curso exista.
-        if (!await _context.Cursos.AnyAsync(c => c.Id == inscripcion.CursoId))
+        if (cursoCarreraId != carreraId)
         {
-            return NotFound(new { mensaje = "El curso no existe." });
+            return Prohibido("Solo puedes inscribir alumnos en materias de tu carrera.");
+        }
+
+        // Verifica que sea un alumno de su carrera, con la cuenta activa y academicamente activo.
+        var alumno = await (
+            from u in _context.Usuarios
+            join p in _context.PerfilesEstudiantes on u.Id equals p.UsuarioId
+            where u.Id == inscripcion.EstudianteId && u.Rol == RolUsuario.Estudiante
+            select new { u.Activo, p.CarreraId, p.EstadoAcademico })
+            .FirstOrDefaultAsync();
+
+        if (alumno == null)
+        {
+            return BadRequest(new { mensaje = "El usuario seleccionado no es un estudiante con perfil academico." });
+        }
+
+        if (alumno.CarreraId != carreraId)
+        {
+            return Prohibido("Solo puedes inscribir alumnos de tu carrera.");
+        }
+
+        if (!alumno.Activo || alumno.EstadoAcademico != EstadoAcademico.Activo)
+        {
+            return Conflict(new { mensaje = "Solo se pueden inscribir alumnos activos." });
         }
 
         // Verificar que el estudiante no esté inscrito.
@@ -96,11 +125,23 @@ namespace SecureCampus.API.Controllers
         /// Recupera el listado de inscripciones asociadas a un curso especifico.
         /// Identificador del curso.
         /// Coleccion de objetos tipo Inscripcion.
-        /// El profesor solo puede consultar los cursos que imparte.
-        [Authorize(Roles = RolAdministrador + "," + RolProfesor)]
+        /// El profesor solo consulta los cursos que imparte y el jefe los de su carrera;
+        /// el administrador consulta todos.
+        [Authorize(Roles = RolAdministrador + "," + RolProfesor + "," + RolJefeCarrera)]
         [HttpGet("curso/{cursoId}")]
         public async Task<ActionResult<IEnumerable<InscripcionListaDTO>>> GetInscripcionesPorCurso(int cursoId)
         {
+            if (EsRol(RolUsuario.JefeCarrera))
+            {
+                int? carreraId = await CarreraDelJefeAsync(_context);
+                if (carreraId == null) return SinCarreraAsignada();
+
+                if (!await _context.Cursos.AnyAsync(c => c.Id == cursoId && c.CarreraId == carreraId))
+                {
+                    return Prohibido("Solo puedes consultar las materias de tu carrera.");
+                }
+            }
+
             if (EsRol(RolUsuario.Profesor))
             {
                 int profesorId = UsuarioActualId;
@@ -115,6 +156,7 @@ namespace SecureCampus.API.Controllers
 
             return await _context.Inscripciones
                 .Where(i => i.CursoId == cursoId)
+                .OrderBy(i => i.Estudiante!.NumeroControl)
                 .Select(i => new InscripcionListaDTO
                 {
                     Id = i.Id,
@@ -176,7 +218,8 @@ namespace SecureCampus.API.Controllers
         /// Identificador de la inscripcion a eliminar.
         /// Estado de la operacion.
         
-    [Authorize(Roles = RolAdministrador)]
+    // El jefe da de baja a un alumno de una materia de su carrera.
+    [Authorize(Roles = RolJefeCarrera)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteInscripcion(int id)
     {
@@ -188,6 +231,25 @@ namespace SecureCampus.API.Controllers
             return NotFound(new
             {
                 mensaje = "El registro de inscripcion no existe."
+            });
+        }
+
+        int? carreraId = await CarreraDelJefeAsync(_context);
+        if (carreraId == null) return SinCarreraAsignada();
+
+        if (!await _context.Cursos.AnyAsync(c => c.Id == inscripcion.CursoId && c.CarreraId == carreraId))
+        {
+            return Prohibido("Solo puedes modificar las materias de tu carrera.");
+        }
+
+        // No se borra el historial: con calificaciones capturadas ya no se da de baja.
+        if (await _context.Calificaciones.AnyAsync(c =>
+                c.CursoId == inscripcion.CursoId &&
+                c.EstudianteId == inscripcion.EstudianteId))
+        {
+            return Conflict(new
+            {
+                mensaje = "El alumno ya tiene calificaciones en esta materia; no se puede dar de baja."
             });
         }
 

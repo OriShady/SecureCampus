@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SecureCampus.API.Data;
 using SecureCampus.API.Models;
 
 namespace SecureCampus.API.Controllers
@@ -48,6 +50,26 @@ namespace SecureCampus.API.Controllers
         protected ObjectResult Prohibido(string mensaje)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new { mensaje });
+        }
+
+        // Carrera que coordina el jefe autenticado (null si aun no tiene).
+        protected async Task<int?> CarreraDelJefeAsync(SecureCampusContext context)
+        {
+            int jefeId = UsuarioActualId;
+
+            return await context.PerfilesJefes
+                .Where(p => p.UsuarioId == jefeId)
+                .Select(p => p.CarreraId)
+                .FirstOrDefaultAsync();
+        }
+
+        // Respuesta para un jefe que aun no tiene carrera asignada.
+        protected ObjectResult SinCarreraAsignada()
+        {
+            return Conflict(new
+            {
+                mensaje = "No tienes una carrera asignada. Pide al administrador que te asigne una."
+            });
         }
     }
 }

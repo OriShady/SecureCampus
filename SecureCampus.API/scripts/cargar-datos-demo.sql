@@ -112,13 +112,14 @@ INSERT INTO "PerfilesAdministradores"
     ("Id", "NumeroEmpleado", "NivelAcceso", "UsuarioId")
 VALUES (1, 'ADM-DEMO-001', 'Completo', 1);
 
--- Cada jefe coordina una carrera y autoriza las constancias de sus alumnos.
+-- Solo existen jefes de carrera: cada uno coordina una carrera (materias,
+-- profesores, alumnos y constancias). Los departamentos solo agrupan profesores.
 INSERT INTO "PerfilesJefes"
-    ("Id", "NumeroEmpleado", "FechaNombramiento", "UsuarioId", "DepartamentoId", "CarreraId")
+    ("Id", "NumeroEmpleado", "FechaNombramiento", "UsuarioId", "CarreraId")
 VALUES
-    (1, 'JEF-DEMO-001', '2026-01-15T00:00:00Z', 2, 2, 1),
-    (2, 'JEF-DEMO-002', '2026-01-15T00:00:00Z', 3, 1, 2),
-    (3, 'JEF-DEMO-003', '2026-01-15T00:00:00Z', 4, 3, 3);
+    (1, 'JEF-DEMO-001', '2026-01-15T00:00:00Z', 2, 1),
+    (2, 'JEF-DEMO-002', '2026-01-15T00:00:00Z', 3, 2),
+    (3, 'JEF-DEMO-003', '2026-01-15T00:00:00Z', 4, 3);
 
 INSERT INTO "PerfilesProfesores"
     ("Id", "NumeroEmpleado", "UsuarioId", "DepartamentoId")
@@ -157,12 +158,13 @@ VALUES
     (25, '2026100025', 4, 0, 32, 3);
 
 -- El modelo actual no tiene campos de grupo ni horario; se incluyen en Nombre.
-INSERT INTO "Cursos" ("Id", "Nombre", "CantidadParciales", "ProfesorId") VALUES
-    (1, 'Programacion I - ISC-A - Lun/Mie 08:00', 3, 5),
-    (2, 'Fisica - Industrial-A - Mar/Jue 10:00', 3, 5),
-    (3, 'Matematicas I - ISC-B - Lun/Mie 12:00', 3, 6),
-    (4, 'Matematicas I - ISC-C - Mar/Jue 08:00', 3, 6),
-    (5, 'Contabilidad - Gestion-A - Lun/Mie 09:00', 3, 7);
+-- Cada materia pertenece a una carrera; un profesor puede dar clase en varias.
+INSERT INTO "Cursos" ("Id", "Nombre", "CantidadParciales", "ProfesorId", "CarreraId") VALUES
+    (1, 'Programacion I - SIS-A - Lun/Mie 08:00', 3, 5, 1),
+    (2, 'Fisica - IND-A - Mar/Jue 10:00', 3, 5, 2),
+    (3, 'Matematicas I - SIS-B - Lun/Mie 12:00', 3, 6, 1),
+    (4, 'Matematicas I - SIS-C - Mar/Jue 08:00', 3, 6, 1),
+    (5, 'Quimica General - QUI-A - Lun/Mie 09:00', 3, 7, 3);
 
 INSERT INTO "Inscripciones" ("EstudianteId", "CursoId") VALUES
     (8, 1), (9, 1), (10, 1), (11, 1), (12, 1),

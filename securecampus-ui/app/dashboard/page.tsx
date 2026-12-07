@@ -36,14 +36,19 @@ export default function Dashboard() {
             ]
             : usuario?.rol === 3
                 ? [
+                    { href: "/dashboard/cursos", titulo: "Materias", descripcion: "Crea las materias de tu carrera y asigna a sus profesores." },
+                    { href: "/dashboard/inscripciones", titulo: "Inscripciones", descripcion: "Inscribe a los alumnos de tu carrera en sus materias." },
+                    { href: "/dashboard/profesores", titulo: "Profesores", descripcion: "Da de alta o de baja a los profesores." },
+                    { href: "/dashboard/alumnos", titulo: "Alumnos", descripcion: "Registra alumnos de tu carrera y su estado academico." },
                     { href: "/dashboard/solicitudes", titulo: "Solicitudes", descripcion: "Autoriza las constancias de inscripcion de tu carrera." },
-                    { href: "/dashboard/reportes-academicos", titulo: "Reportes Academicos", descripcion: "Consulta las calificaciones de tu departamento." },
+                    { href: "/dashboard/reportes-academicos", titulo: "Reportes Academicos", descripcion: "Consulta las calificaciones de tu carrera." },
                 ]
                 : [
                     { href: "/dashboard/carreras", titulo: "Carreras", descripcion: "Administra el catalogo de carreras." },
-                    { href: "/dashboard/departamentos", titulo: "Departamentos", descripcion: "Administra el catalogo usado para asignar perfiles departamentales." },
-                    { href: "/dashboard/cursos", titulo: "Cursos", descripcion: "Administra materias y profesores." },
-                    { href: "/dashboard/inscripciones", titulo: "Inscripciones", descripcion: "Gestiona alumnos inscritos en los cursos." },
+                    { href: "/dashboard/departamentos", titulo: "Departamentos", descripcion: "Catalogo de departamentos que agrupan a los profesores." },
+                    { href: "/dashboard/administracion", titulo: "Administracion", descripcion: "Registra usuarios y asigna la carrera de cada jefe." },
+                    { href: "/dashboard/cursos", titulo: "Materias", descripcion: "Consulta las materias de todas las carreras." },
+                    { href: "/dashboard/inscripciones", titulo: "Inscripciones", descripcion: "Consulta los alumnos inscritos en cada materia." },
                     { href: "/dashboard/auditoria", titulo: "Auditoria y Logs", descripcion: "Consulta los movimientos de todos los actores del sistema." },
                     { href: "/dashboard/solicitudes", titulo: "Solicitudes", descripcion: "Consulta las solicitudes de constancia de todas las carreras." },
                 ];
