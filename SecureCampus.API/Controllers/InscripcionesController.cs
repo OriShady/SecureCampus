@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -9,7 +10,7 @@ namespace SecureCampus.API.Controllers
     /// Gestiona las operaciones de red para la entidad Inscripcion.
     [Route("api/[controller]")]
     [ApiController]
-    public class InscripcionesController : ControllerBase
+    public class InscripcionesController : ApiBaseController
     {
         private readonly SecureCampusContext _context;
 
@@ -24,10 +25,30 @@ namespace SecureCampus.API.Controllers
         /// Entidad de inscripcion a registrar.
         /// Confirmacion de la creacion o error de validacion.
         
+    [Authorize(Roles = RolAdministrador)]
     [HttpPost]
     public async Task<ActionResult<Inscripcion>> PostInscripcion(
         Inscripcion inscripcion)
     {
+        // El identificador lo asigna la base de datos.
+        inscripcion.Id = 0;
+
+        // Verifica que el alumno exista y tenga rol de estudiante.
+        bool esEstudiante = await _context.Usuarios.AnyAsync(u =>
+            u.Id == inscripcion.EstudianteId &&
+            u.Rol == RolUsuario.Estudiante);
+
+        if (!esEstudiante)
+        {
+            return BadRequest(new { mensaje = "El usuario seleccionado no es un estudiante." });
+        }
+
+        // Verifica que el curso exista.
+        if (!await _context.Cursos.AnyAsync(c => c.Id == inscripcion.CursoId))
+        {
+            return NotFound(new { mensaje = "El curso no existe." });
+        }
+
         // Verificar que el estudiante no esté inscrito.
         var inscripcionDuplicada = await _context.Inscripciones
             .AnyAsync(i =>
@@ -60,8 +81,8 @@ namespace SecureCampus.API.Controllers
                 $"Se registro la inscripcion del estudiante {inscripcion.EstudianteId} " +
                 $"al curso {inscripcion.CursoId}.",
 
-            // No inventamos quien realizo la operacion.
-            UsuarioId = null,
+            // Administrador que realizo la operacion.
+            UsuarioId = UsuarioActualId,
 
             // Estudiante relacionado con la inscripcion.
             UsuarioAfectadoId = inscripcion.EstudianteId
@@ -80,9 +101,23 @@ namespace SecureCampus.API.Controllers
         /// Recupera el listado de inscripciones asociadas a un curso especifico.
         /// Identificador del curso.
         /// Coleccion de objetos tipo Inscripcion.
+        /// El profesor solo puede consultar los cursos que imparte.
+        [Authorize(Roles = RolAdministrador + "," + RolProfesor)]
         [HttpGet("curso/{cursoId}")]
         public async Task<ActionResult<IEnumerable<InscripcionListaDTO>>> GetInscripcionesPorCurso(int cursoId)
         {
+            if (EsRol(RolUsuario.Profesor))
+            {
+                int profesorId = UsuarioActualId;
+                bool esTitular = await _context.Cursos
+                    .AnyAsync(c => c.Id == cursoId && c.ProfesorId == profesorId);
+
+                if (!esTitular)
+                {
+                    return Prohibido("Solo puedes consultar los alumnos de tus propios grupos.");
+                }
+            }
+
             return await _context.Inscripciones
                 .Where(i => i.CursoId == cursoId)
                 .Select(i => new InscripcionListaDTO
@@ -102,9 +137,15 @@ namespace SecureCampus.API.Controllers
         }
 
         /// Recupera las inscripciones de una materia solo si pertenece al profesor indicado.
+        [Authorize(Roles = RolProfesor + "," + RolAdministrador)]
         [HttpGet("profesor/{profesorId}/curso/{cursoId}")]
         public async Task<ActionResult<IEnumerable<InscripcionListaDTO>>> GetInscripcionesPorProfesorYCurso(int profesorId, int cursoId)
         {
+            if (EsRol(RolUsuario.Profesor) && !EsUsuarioActual(profesorId))
+            {
+                return Prohibido("Solo puedes consultar tus propios grupos.");
+            }
+
             var cursoAsignado = await _context.Cursos
                 .AnyAsync(c => c.Id == cursoId && c.ProfesorId == profesorId);
 
@@ -138,6 +179,7 @@ namespace SecureCampus.API.Controllers
         /// Identificador de la inscripcion a eliminar.
         /// Estado de la operacion.
         
+    [Authorize(Roles = RolAdministrador)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteInscripcion(int id)
     {
@@ -171,7 +213,7 @@ namespace SecureCampus.API.Controllers
             Accion = "InscripcionCancelada",
             Descripcion =
                 $"Se dio de baja al estudiante {estudianteId} del curso {cursoId}.",
-            UsuarioId = null,
+            UsuarioId = UsuarioActualId,
             UsuarioAfectadoId = estudianteId
         };
 

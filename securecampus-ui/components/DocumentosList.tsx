@@ -54,21 +54,14 @@ export default function DocumentosList() {
                 setToken(tokenGuardado);
 
                 
-                // Consulta el perfil academico del estudiante.
-                const perfiles: {
-                    usuarioId: number;
-                    estadoAcademico: number;
-                }[] = await api.get("/perfilesestudiantes");
-
-                // Busca el perfil correspondiente al usuario autenticado.
-                const perfil = perfiles.find(
-                    (p) => p.usuarioId === usuario.id
-                );
-
-                
-                
-                if (perfil) {
+                // Consulta solo el perfil academico del estudiante autenticado.
+                try {
+                    const perfil: { estadoAcademico: number } =
+                        await api.get("/perfilesestudiantes/mio");
                     setEstadoAcademico(perfil.estadoAcademico);
+                } catch (errorPerfil) {
+                    // Sin perfil academico no se puede conocer el estado.
+                    console.error(errorPerfil);
                 }
 
 

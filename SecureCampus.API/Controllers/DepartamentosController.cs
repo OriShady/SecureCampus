@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -8,7 +9,7 @@ namespace SecureCampus.API.Controllers
     /// Define la ruta de acceso al controlador
     [Route("api/[controller]")]
     [ApiController]
-    public class DepartamentosController : ControllerBase
+    public class DepartamentosController : ApiBaseController
     {
         /// Almacena la referencia al contexto
         private readonly SecureCampusContext _context;
@@ -29,9 +30,12 @@ namespace SecureCampus.API.Controllers
         }
 
         /// Configura la peticion POST
+        [Authorize(Roles = RolAdministrador)]
         [HttpPost]
         public async Task<ActionResult<Departamento>> PostDepartamento(Departamento departamento)
         {
+            // El identificador lo asigna la base de datos.
+            departamento.Id = 0;
             departamento.Nombre = departamento.Nombre.Trim();
 
             var departamentoExistente = await _context.Departamentos

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -7,7 +8,8 @@ namespace SecureCampus.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class PerfilesJefesController : ControllerBase
+    [Authorize(Roles = RolAdministrador)]
+    public class PerfilesJefesController : ApiBaseController
     {
         // Permite acceder a la base de datos
         private readonly SecureCampusContext _context;

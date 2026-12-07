@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -9,7 +10,7 @@ namespace SecureCampus.API.Controllers
     /// Define la ruta de acceso al controlador
     [Route("api/[controller]")]
     [ApiController]
-    public class CalificacionesController : ControllerBase
+    public class CalificacionesController : ApiBaseController
     {
         /// Almacena la referencia al contexto
         private readonly SecureCampusContext _context;
@@ -21,6 +22,8 @@ namespace SecureCampus.API.Controllers
         }
 
         /// Configura la peticion GET
+        /// Lista todas las calificaciones; solo para el administrador.
+        [Authorize(Roles = RolAdministrador)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Calificacion>>> GetCalificaciones()
         {
@@ -29,10 +32,14 @@ namespace SecureCampus.API.Controllers
         }
 
         /// Configura la peticion POST
-       
+        /// Solo el profesor titular del curso puede capturar calificaciones.
+        [Authorize(Roles = RolProfesor)]
         [HttpPost]
         public async Task<ActionResult<Calificacion>> PostCalificacion(Calificacion calificacion)
         {
+            // El identificador lo asigna la base de datos.
+            calificacion.Id = 0;
+
             // Busca el curso al que pertenece la calificacion.
             var curso = await _context.Cursos.FindAsync(calificacion.CursoId);
 
@@ -40,6 +47,12 @@ namespace SecureCampus.API.Controllers
             if (curso == null)
             {
                 return NotFound(new { mensaje = "El curso no existe." });
+            }
+
+            // Verifica que el curso pertenezca al profesor autenticado.
+            if (curso.ProfesorId != UsuarioActualId)
+            {
+                return Prohibido("Solo puedes registrar calificaciones en tus propios grupos.");
             }
 
             // Comprueba que el parcial corresponda a los configurados.
@@ -91,6 +104,8 @@ namespace SecureCampus.API.Controllers
 
         
         // Permite corregir el valor de una calificacion parcial.
+        // Solo el profesor titular del curso puede corregirla.
+        [Authorize(Roles = RolProfesor)]
         [HttpPut("{id}")]
         public async Task<IActionResult> PutCalificacion(
             int id, [FromBody] int nuevoValor)
@@ -104,6 +119,16 @@ namespace SecureCampus.API.Controllers
                 {
                     mensaje = "La calificacion no existe."
                 });
+            }
+
+            // Verifica que el curso pertenezca al profesor autenticado.
+            bool esTitular = await _context.Cursos.AnyAsync(c =>
+                c.Id == calificacion.CursoId &&
+                c.ProfesorId == UsuarioActualId);
+
+            if (!esTitular)
+            {
+                return Prohibido("Solo puedes corregir calificaciones de tus propios grupos.");
             }
 
             // Valida que la nueva calificacion este entre 1 y 100.
@@ -132,25 +157,54 @@ namespace SecureCampus.API.Controllers
         }
 
         /// Recupera el historial de calificaciones asociado a un estudiante especifico.
+        /// El estudiante solo ve las suyas; el profesor solo las de sus grupos.
+        [Authorize(Roles = RolEstudiante + "," + RolProfesor + "," + RolAdministrador)]
         [HttpGet("estudiante/{estudianteId}")]
         public async Task<ActionResult<IEnumerable<Calificacion>>> GetCalificacionesPorEstudiante(int estudianteId)
         {
-            return await _context.Calificaciones
-                .Where(c => c.EstudianteId == estudianteId)
-                .ToListAsync();
+            if (EsRol(RolUsuario.Estudiante) && !EsUsuarioActual(estudianteId))
+            {
+                return Prohibido("Solo puedes consultar tus propias calificaciones.");
+            }
+
+            var consulta = _context.Calificaciones
+                .Where(c => c.EstudianteId == estudianteId);
+
+            // El profesor solo ve las calificaciones de los cursos que imparte.
+            if (EsRol(RolUsuario.Profesor))
+            {
+                int profesorId = UsuarioActualId;
+                consulta = consulta.Where(c =>
+                    _context.Cursos.Any(curso =>
+                        curso.Id == c.CursoId &&
+                        curso.ProfesorId == profesorId));
+            }
+
+            return await consulta.ToListAsync();
         }
 
         
         // Calcula la calificacion final de un estudiante en un curso.
+        [Authorize(Roles = RolEstudiante + "," + RolProfesor + "," + RolAdministrador)]
         [HttpGet("promedio/estudiante/{estudianteId}/curso/{cursoId}")]
         public async Task<IActionResult> GetPromedioCurso(int estudianteId, int cursoId)
         {
+            if (EsRol(RolUsuario.Estudiante) && !EsUsuarioActual(estudianteId))
+            {
+                return Prohibido("Solo puedes consultar tus propias calificaciones.");
+            }
+
             // Busca el curso.
             var curso = await _context.Cursos.FindAsync(cursoId);
 
             if (curso == null)
             {
                 return NotFound(new { mensaje = "El curso no existe." });
+            }
+
+            if (EsRol(RolUsuario.Profesor) && curso.ProfesorId != UsuarioActualId)
+            {
+                return Prohibido("Solo puedes consultar promedios de tus propios grupos.");
             }
 
             // Obtiene las calificaciones parciales del estudiante.
@@ -188,9 +242,15 @@ namespace SecureCampus.API.Controllers
 
     
         // Calcula el promedio general de un estudiante.
+        [Authorize(Roles = RolEstudiante + "," + RolAdministrador)]
         [HttpGet("promedio-general/estudiante/{estudianteId}")]
         public async Task<IActionResult> GetPromedioGeneral(int estudianteId)
         {
+            if (EsRol(RolUsuario.Estudiante) && !EsUsuarioActual(estudianteId))
+            {
+                return Prohibido("Solo puedes consultar tu propio promedio.");
+            }
+
             // Obtiene las calificaciones y la cantidad de parciales
             // configurada para cada curso.
             var calificaciones = await (
@@ -242,9 +302,16 @@ namespace SecureCampus.API.Controllers
         }
 
         /// Recupera las calificaciones de cursos impartidos por profesores del departamento del jefe.
+        /// Solo el propio jefe de carrera puede consultar su reporte.
+        [Authorize(Roles = RolJefeCarrera)]
         [HttpGet("departamento/{jefeUsuarioId}")]
         public async Task<ActionResult<IEnumerable<ReporteCalificacionDTO>>> GetCalificacionesPorDepartamento(int jefeUsuarioId)
         {
+            if (!EsUsuarioActual(jefeUsuarioId))
+            {
+                return Prohibido("Solo puedes consultar el reporte de tu departamento.");
+            }
+
             var jefe = await _context.PerfilesJefes
                 .Where(p => p.UsuarioId == jefeUsuarioId)
                 .Select(p => new { p.DepartamentoId })

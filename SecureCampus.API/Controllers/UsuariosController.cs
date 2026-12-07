@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -9,9 +10,11 @@ using SecureCampus.API.Services;
 namespace SecureCampus.API.Controllers
 {
     // Gestiona las operaciones relacionadas con los usuarios.
+    // Solo el administrador puede consultar o registrar usuarios.
     [Route("api/[controller]")]
     [ApiController]
-    public class UsuariosController : ControllerBase
+    [Authorize(Roles = RolAdministrador)]
+    public class UsuariosController : ApiBaseController
     {
         // Contexto de la base de datos.
         private readonly SecureCampusContext _context;
@@ -95,8 +98,8 @@ namespace SecureCampus.API.Controllers
                 Fecha = DateTime.UtcNow,
                 Categoria = "Usuario",
                 Accion = "UsuarioRegistrado",
-                Descripcion = "Se registro un nuevo usuario en SecureCampus.",
-                UsuarioId = null,
+                Descripcion = $"Se registro un nuevo usuario con rol {usuario.Rol}.",
+                UsuarioId = UsuarioActualId,
                 UsuarioAfectadoId = usuario.Id
             };
 

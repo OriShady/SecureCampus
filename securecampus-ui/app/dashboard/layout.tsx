@@ -4,6 +4,7 @@ import Sidebar from "../../components/Sidebar";
 import LogoutButton from "../../components/LogoutButton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { cerrarSesion } from "../../services/api";
 
 // Define la estructura maestra para las pantallas internas del sistema en formato de filas.
 export default function DashboardLayout({
@@ -15,9 +16,12 @@ export default function DashboardLayout({
     const [autenticado, setAutenticado] = useState(false);
 
     // Verifica la existencia de una sesion activa antes de renderizar la interfaz.
+    // Sin token no hay sesion valida, aunque queden datos del usuario guardados.
     useEffect(() => {
         const data = localStorage.getItem("usuario");
-        if (!data) {
+        const token = sessionStorage.getItem("token");
+        if (!data || !token) {
+            cerrarSesion();
             router.push("/");
         } else {
             // Ignora la advertencia de renderizado para establecer el estado de autenticacion.

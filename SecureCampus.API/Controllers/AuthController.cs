@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -54,6 +55,8 @@ namespace SecureCampus.API.Controllers
 
 
         // Inicio de sesion con bloqueo temporal.
+        // Es el unico endpoint que no requiere token.
+        [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login(
             [FromBody] LoginDTO request)

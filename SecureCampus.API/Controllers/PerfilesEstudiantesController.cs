@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -9,7 +10,7 @@ namespace SecureCampus.API.Controllers
     [Route("api/[controller]")]
     
     [ApiController]
-    public class PerfilesEstudiantesController : ControllerBase
+    public class PerfilesEstudiantesController : ApiBaseController
     {
         /// Almacena la referencia al contexto
         private readonly SecureCampusContext _context;
@@ -21,6 +22,7 @@ namespace SecureCampus.API.Controllers
         }
 
         /// Configura la peticion GET
+        [Authorize(Roles = RolAdministrador)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<PerfilEstudiante>>> GetPerfilesEstudiantes()
         {
@@ -28,7 +30,30 @@ namespace SecureCampus.API.Controllers
             return await _context.PerfilesEstudiantes.ToListAsync();
         }
 
+        // Devuelve el perfil academico del estudiante autenticado.
+        [Authorize(Roles = RolEstudiante)]
+        [HttpGet("mio")]
+        public async Task<ActionResult<PerfilEstudiante>> GetMiPerfil()
+        {
+            int usuarioId = UsuarioActualId;
+
+            var perfil = await _context.PerfilesEstudiantes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.UsuarioId == usuarioId);
+
+            if (perfil == null)
+            {
+                return NotFound(new
+                {
+                    mensaje = "No tienes un perfil academico registrado."
+                });
+            }
+
+            return perfil;
+        }
+
         /// Configura la peticion POST
+        [Authorize(Roles = RolAdministrador)]
         [HttpPost]
         public async Task<ActionResult<PerfilEstudiante>> PostPerfilEstudiante(PerfilEstudiante perfilEstudiante)
         {
@@ -43,6 +68,7 @@ namespace SecureCampus.API.Controllers
 
         
         // Actualiza el estado academico de un estudiante.
+        [Authorize(Roles = RolAdministrador)]
         [HttpPut("{id}/estado")]
         public async Task<IActionResult> ActualizarEstadoAcademico(
             int id, [FromBody] EstadoAcademico nuevoEstado)

@@ -24,6 +24,15 @@ namespace SecureCampus.API.Middlewares
             {
                 await _next(context);
             }
+            catch (UnauthorizedAccessException exception)
+            {
+                // El token no contiene una identidad valida.
+                context.Response.ContentType = "application/json";
+                context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+
+                var result = JsonSerializer.Serialize(new { mensaje = exception.Message });
+                await context.Response.WriteAsync(result);
+            }
             catch (Exception exception)
             {
                 context.Response.ContentType = "application/json";

@@ -11,7 +11,7 @@ namespace SecureCampus.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class DocumentosController : ControllerBase
+    public class DocumentosController : ApiBaseController
     {
         private const long MaximoBytesArchivo = 10 * 1024 * 1024;
 
@@ -33,6 +33,7 @@ namespace SecureCampus.API.Controllers
         }
 
         // Obtiene todos los documentos registrados.
+        [Authorize(Roles = RolAdministrador)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<DocumentoResumenDTO>>> GetDocumentos()
         {
@@ -49,10 +50,16 @@ namespace SecureCampus.API.Controllers
         }
 
         // Obtiene los documentos de un estudiante.
+        [Authorize(Roles = RolEstudiante + "," + RolAdministrador)]
         [HttpGet("estudiante/{estudianteId}")]
         public async Task<ActionResult<IEnumerable<DocumentoResumenDTO>>> GetDocumentosPorEstudiante(
             int estudianteId)
         {
+            if (EsRol(RolUsuario.Estudiante) && !EsUsuarioActual(estudianteId))
+            {
+                return Prohibido("Solo puedes consultar tus propios documentos.");
+            }
+
             return await _context.Documentos
                 .Where(d => d.EstudianteId == estudianteId)
                 .OrderByDescending(d => d.FechaCarga)
@@ -67,6 +74,8 @@ namespace SecureCampus.API.Controllers
         }
 
         // Permite subir documentos PDF e imagenes.
+        // Solo el propio estudiante puede cargar documentos a su expediente.
+        [Authorize(Roles = RolEstudiante)]
         [HttpPost("estudiante/{estudianteId}")]
         [RequestSizeLimit(MaximoBytesArchivo + 64 * 1024)]
         [Consumes("multipart/form-data")]
@@ -74,6 +83,11 @@ namespace SecureCampus.API.Controllers
             int estudianteId,
             IFormFile archivo)
         {
+            if (!EsUsuarioActual(estudianteId))
+            {
+                return Prohibido("Solo puedes cargar documentos a tu propio expediente.");
+            }
+
             var esEstudiante = await _context.Usuarios
                 .AnyAsync(u =>
                     u.Id == estudianteId &&
@@ -195,11 +209,17 @@ namespace SecureCampus.API.Controllers
         }
 
         // Descarga un documento previamente almacenado.
+        [Authorize(Roles = RolEstudiante + "," + RolAdministrador)]
         [HttpGet("estudiante/{estudianteId}/{documentoId}/descargar")]
         public async Task<IActionResult> DescargarDocumento(
             int estudianteId,
             int documentoId)
         {
+            if (EsRol(RolUsuario.Estudiante) && !EsUsuarioActual(estudianteId))
+            {
+                return Prohibido("Solo puedes descargar tus propios documentos.");
+            }
+
             var documento = await _context.Documentos
                 .SingleOrDefaultAsync(d =>
                     d.Id == documentoId &&

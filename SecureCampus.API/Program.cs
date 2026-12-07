@@ -81,7 +81,14 @@ builder.Services.AddAuthentication(
     });
 
 // Habilitar las politicas de autorizacion.
-builder.Services.AddAuthorization();
+// Por defecto todo endpoint exige un token valido; solo los marcados
+// con [AllowAnonymous] (como el login) quedan abiertos.
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 // Agrega los servicios necesarios para Swagger
 builder.Services.AddEndpointsApiExplorer();

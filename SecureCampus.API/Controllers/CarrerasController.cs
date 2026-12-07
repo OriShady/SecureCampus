@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -9,7 +10,7 @@ namespace SecureCampus.API.Controllers
     [Route("api/[controller]")]
     // Indica el comportamiento de la clase
     [ApiController] 
-    public class CarrerasController : ControllerBase
+    public class CarrerasController : ApiBaseController
     {
         /// Almacena la referencia al contexto
         private readonly SecureCampusContext _context;
@@ -29,9 +30,13 @@ namespace SecureCampus.API.Controllers
         }
 
         /// Configura la peticion POST
+        [Authorize(Roles = RolAdministrador)]
         [HttpPost]
         public async Task<ActionResult<Carrera>> PostCarrera(Carrera carrera)
         {
+            // El identificador lo asigna la base de datos.
+            carrera.Id = 0;
+
             // Agrega la entidad al contexto
             _context.Carreras.Add(carrera);
             // Aplica la transaccion en la base de datos

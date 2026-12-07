@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
@@ -8,7 +9,8 @@ namespace SecureCampus.API.Controllers
     /// Define la ruta de acceso al controlador
     [Route("api/[controller]")]
     [ApiController]
-    public class PerfilesProfesoresController : ControllerBase
+    [Authorize(Roles = RolAdministrador)]
+    public class PerfilesProfesoresController : ApiBaseController
     {
         /// Almacena la referencia al contexto
         private readonly SecureCampusContext _context;
