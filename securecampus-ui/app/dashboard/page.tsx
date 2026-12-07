@@ -26,7 +26,8 @@ export default function Dashboard() {
     const accesos = usuario?.rol === 0
         ? [
             { href: "/dashboard/calificaciones", titulo: "Historial Academico", descripcion: "Consulta tus calificaciones registradas." },
-            { href: "/dashboard/documentos", titulo: "Gestion de Documentos", descripcion: "Carga y descarga documentos vinculados a tu perfil." },
+            { href: "/dashboard/documentos", titulo: "Gestion de Documentos", descripcion: "Descarga tu kardex y carga documentos vinculados a tu perfil." },
+            { href: "/dashboard/solicitudes", titulo: "Solicitudes", descripcion: "Solicita tu constancia de inscripcion y consulta tu historial." },
         ]
         : usuario?.rol === 1
             ? [
@@ -35,6 +36,7 @@ export default function Dashboard() {
             ]
             : usuario?.rol === 3
                 ? [
+                    { href: "/dashboard/solicitudes", titulo: "Solicitudes", descripcion: "Autoriza las constancias de inscripcion de tu carrera." },
                     { href: "/dashboard/reportes-academicos", titulo: "Reportes Academicos", descripcion: "Consulta las calificaciones de tu departamento." },
                 ]
                 : [
@@ -43,6 +45,7 @@ export default function Dashboard() {
                     { href: "/dashboard/cursos", titulo: "Cursos", descripcion: "Administra materias y profesores." },
                     { href: "/dashboard/inscripciones", titulo: "Inscripciones", descripcion: "Gestiona alumnos inscritos en los cursos." },
                     { href: "/dashboard/auditoria", titulo: "Auditoria y Logs", descripcion: "Consulta los movimientos de todos los actores del sistema." },
+                    { href: "/dashboard/solicitudes", titulo: "Solicitudes", descripcion: "Consulta las solicitudes de constancia de todas las carreras." },
                 ];
 
     return (

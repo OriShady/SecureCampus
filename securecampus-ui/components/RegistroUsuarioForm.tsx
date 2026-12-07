@@ -72,7 +72,8 @@ export default function RegistroUsuarioForm() {
                 password,
                 telefono,
                 rol: parseInt(rol),
-                carreraId: rol === "0" && carreraId !== "" ? parseInt(carreraId) : null,
+                // Estudiante: su carrera. Jefe: la carrera que coordina (opcional).
+                carreraId: (rol === "0" || rol === "3") && carreraId !== "" ? parseInt(carreraId) : null,
                 departamentoId: (rol === "1" || rol === "3") && departamentoId !== "" ? parseInt(departamentoId) : null
             };
 
@@ -139,6 +140,7 @@ export default function RegistroUsuarioForm() {
                         <select className="w-full p-2 bg-blue-900 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" value={rol} onChange={(e) => {
                             setRol(e.target.value);
                             setDepartamentoId("");
+                            setCarreraId("");
                         }} required>
                             <option value="0">Estudiante</option>
                             <option value="1">Profesor</option>
@@ -155,6 +157,19 @@ export default function RegistroUsuarioForm() {
                                     <option key={c.id} value={c.id}>{c.clave} — {c.nombre}</option>
                                 ))}
                             </select>
+                        </div>
+                    )}
+
+                    {rol === "3" && (
+                        <div>
+                            <label className="block text-blue-100 text-xs font-semibold mb-1">Carrera que coordina</label>
+                            <select className="w-full p-2 bg-blue-900 border border-blue-300/30 rounded text-white text-sm focus:outline-none focus:border-orange-500" value={carreraId} onChange={(e) => setCarreraId(e.target.value)}>
+                                <option value="">Asignar despues...</option>
+                                {carreras.map(c => (
+                                    <option key={c.id} value={c.id}>{c.clave} — {c.nombre}</option>
+                                ))}
+                            </select>
+                            <p className="mt-1 text-xs text-blue-200">Autoriza las constancias de inscripcion de los alumnos de esa carrera.</p>
                         </div>
                     )}
 

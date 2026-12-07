@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../services/api";
 
@@ -30,9 +31,6 @@ export default function DocumentosList() {
     const [token, setToken] = useState<string | null>(null);
 
     
-    // Estado academico del estudiante.
-    // null significa que todavia no se ha consultado.
-    const [estadoAcademico, setEstadoAcademico] = useState<number | null>(null);
 
 
     useEffect(() => {
@@ -54,15 +52,6 @@ export default function DocumentosList() {
                 setToken(tokenGuardado);
 
                 
-                // Consulta solo el perfil academico del estudiante autenticado.
-                try {
-                    const perfil: { estadoAcademico: number } =
-                        await api.get("/perfilesestudiantes/mio");
-                    setEstadoAcademico(perfil.estadoAcademico);
-                } catch (errorPerfil) {
-                    // Sin perfil academico no se puede conocer el estado.
-                    console.error(errorPerfil);
-                }
 
 
 
@@ -167,52 +156,6 @@ export default function DocumentosList() {
 
 
     
-    // Descarga la constancia de estudios del estudiante activo.
-    const descargarConstancia = async () => {
-        if (estudianteId === null) return;
-
-        if (!token) {
-            setMensaje({
-                texto: "Tu sesión ha expirado. Inicia sesión nuevamente.",
-                tipo: "error"
-            });
-            return;
-        }
-
-        setMensaje({ texto: "", tipo: "" });
-
-        try {
-            // Solicita la constancia utilizando el token JWT.
-            const contenido = await api.download(
-                `/documentos/estudiante/${estudianteId}/constancia`,
-                token
-            );
-
-            // Prepara la descarga del PDF.
-            const url = URL.createObjectURL(contenido);
-            const enlace = document.createElement("a");
-
-            enlace.href = url;
-            enlace.download = `Constancia_${estudianteId}.pdf`;
-
-            document.body.appendChild(enlace);
-            enlace.click();
-            enlace.remove();
-
-            URL.revokeObjectURL(url);
-        } catch (error) {
-            console.error(error);
-
-            setMensaje({
-                texto: error instanceof Error
-                    ? error.message
-                    : "No se pudo descargar la constancia.",
-                tipo: "error"
-            });
-        }
-    };
-
-
     const descargar = async (documento: Documento) => {
         if (estudianteId === null) return;
 
@@ -269,43 +212,20 @@ export default function DocumentosList() {
                             Descargar 
                         </button>
                         
-                        {/* Constancia de estudios */}
-                        <div className="mt-3 rounded-lg border border-gray-200 bg-slate-50 p-4">
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <p className="font-semibold text-gray-800">
-                                        Constancia de estudios
-                                    </p>              
-                                    
-                                    {estadoAcademico === 1 && (
-                                        <p className="mt-2 text-sm font-medium text-orange-600">
-                                            ⚠️ No puedes descargar la constancia porque
-                                            tu estado académico es Baja.
-                                        </p>
-                                    )}
+                    </div>
 
-                                    {estadoAcademico === 2 && (
-                                        <p className="mt-2 text-sm font-medium text-orange-600">
-                                            ⚠️ No puedes descargar la constancia porque
-                                            tu estado académico es Egresado.
-                                        </p>
-                                    )}
-                      
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={descargarConstancia}                                    
-                                    disabled={estudianteId === null || !token || estadoAcademico !== 0}
-                                    className="rounded bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    Descargar 
-                                </button>
-
-
-                            </div>
+                    {/* La constancia de inscripcion requiere autorizacion del jefe de carrera */}
+                    <div className="mt-3 flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="font-semibold text-gray-800">Constancia de inscripcion</p>
+                            <p className="text-sm text-gray-600">Requiere solicitud autorizada por tu jefe de carrera.</p>
                         </div>
-
+                        <Link
+                            href="/dashboard/solicitudes"
+                            className="rounded bg-orange-500 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-orange-600"
+                        >
+                            Ir a Solicitudes
+                        </Link>
                     </div>
                 </div>
             </section>

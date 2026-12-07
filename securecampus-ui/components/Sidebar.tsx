@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Home, User, BookOpen, FileText, Settings, ClipboardList, GraduationCap, ShieldCheck } from "lucide-react";
+import { Home, User, BookOpen, FileText, Settings, ClipboardList, GraduationCap, ShieldCheck, Inbox } from "lucide-react";
 interface UsuarioSesion {
     rol: number;
 }
@@ -61,6 +61,16 @@ export default function Sidebar() {
                         <div className="min-w-[2rem] flex justify-center"><FileText size={20} /></div>
                         <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                             Documentos
+                        </span>
+                    </Link>
+                )}
+
+                {/* Solicitudes: el alumno solicita, el jefe autoriza y el admin consulta */}
+                {(rolUsuario === 0 || rolUsuario === 2 || rolUsuario === 3) && (
+                    <Link href="/dashboard/solicitudes" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
+                        <div className="min-w-[2rem] flex justify-center"><Inbox size={20} /></div>
+                        <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            Solicitudes
                         </span>
                     </Link>
                 )}

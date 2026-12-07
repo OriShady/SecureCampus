@@ -98,6 +98,25 @@ namespace SecureCampus.API.Controllers
                 return BadRequest(new { mensaje = "El departamento seleccionado no existe." });
             }
 
+            // Jefe de carrera: la carrera que coordina (opcional) debe existir y estar libre.
+            if (datos.Rol == RolUsuario.JefeCarrera && datos.CarreraId != null)
+            {
+                if (datos.DepartamentoId == null)
+                {
+                    return BadRequest(new { mensaje = "Selecciona el departamento del jefe de carrera." });
+                }
+
+                if (!await _context.Carreras.AnyAsync(c => c.Id == datos.CarreraId))
+                {
+                    return BadRequest(new { mensaje = "La carrera seleccionada no existe." });
+                }
+
+                if (await _context.PerfilesJefes.AnyAsync(p => p.CarreraId == datos.CarreraId))
+                {
+                    return Conflict(new { mensaje = "Esa carrera ya tiene un jefe asignado." });
+                }
+            }
+
             // Genera el identificador y el correo institucional.
             string numeroControl;
 
@@ -162,6 +181,7 @@ namespace SecureCampus.API.Controllers
                         NumeroEmpleado = numeroControl,
                         FechaNombramiento = DateTime.UtcNow,
                         DepartamentoId = datos.DepartamentoId.Value,
+                        CarreraId = datos.CarreraId,
                         UsuarioId = usuario.Id
                     });
                     break;

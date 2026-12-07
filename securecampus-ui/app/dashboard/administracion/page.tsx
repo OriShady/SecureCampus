@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import RegistroUsuarioForm from "../../../components/RegistroUsuarioForm";
 import UserList from "../../../components/UserList";
 import AsignarDepartamentos from "../../../components/AsignarDepartamentos";
+import JefesCarreras from "../../../components/JefesCarreras";
 
 /// Define el componente principal de la vista de administracion.
 export default function Administracion() {
@@ -51,6 +52,7 @@ export default function Administracion() {
             
             <div className="space-y-6">
                 <AsignarDepartamentos />
+                <JefesCarreras />
                 <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
                     <div className="xl:col-span-5">
                         <RegistroUsuarioForm />

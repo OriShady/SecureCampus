@@ -31,7 +31,8 @@ namespace SecureCampus.API.DTOs
         [EnumDataType(typeof(RolUsuario), ErrorMessage = "El rol no es valido.")]
         public RolUsuario Rol { get; set; }
 
-        /// Carrera del estudiante (obligatoria para estudiantes); define el prefijo de su numero de control.
+        /// Estudiante: su carrera (obligatoria; define el prefijo de su numero de control).
+        /// Jefe de carrera: la carrera que coordina (opcional; autoriza constancias).
         public int? CarreraId { get; set; }
 
         /// Departamento de profesores y jefes de carrera; si se indica, se crea su perfil departamental.

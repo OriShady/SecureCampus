@@ -256,6 +256,9 @@ namespace SecureCampus.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CarreraId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("DepartamentoId")
                         .HasColumnType("INTEGER");
 
@@ -271,6 +274,9 @@ namespace SecureCampus.API.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CarreraId")
+                        .IsUnique();
 
                     b.ToTable("PerfilesJefes");
                 });
@@ -295,6 +301,52 @@ namespace SecureCampus.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("PerfilesProfesores");
+                });
+
+            modelBuilder.Entity("SecureCampus.API.Models.Solicitud", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CarreraId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EstudianteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("FechaRevision")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FechaSolicitud")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("RevisadoPorId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EstudianteId");
+
+                    b.HasIndex("RevisadoPorId");
+
+                    b.HasIndex("CarreraId", "Estado");
+
+                    b.ToTable("Solicitudes");
                 });
 
             modelBuilder.Entity("SecureCampus.API.Models.Usuario", b =>
@@ -417,6 +469,24 @@ namespace SecureCampus.API.Migrations
                     b.Navigation("Curso");
 
                     b.Navigation("Estudiante");
+                });
+
+            modelBuilder.Entity("SecureCampus.API.Models.Solicitud", b =>
+                {
+                    b.HasOne("SecureCampus.API.Models.Usuario", "Estudiante")
+                        .WithMany()
+                        .HasForeignKey("EstudianteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SecureCampus.API.Models.Usuario", "RevisadoPor")
+                        .WithMany()
+                        .HasForeignKey("RevisadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Estudiante");
+
+                    b.Navigation("RevisadoPor");
                 });
 #pragma warning restore 612, 618
         }

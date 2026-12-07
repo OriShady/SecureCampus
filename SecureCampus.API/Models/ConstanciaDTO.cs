@@ -14,5 +14,9 @@ namespace SecureCampus.API.Models
         public int Semestre { get; set; }
 
         public DateTime FechaExpedicion { get; set; }
+
+        // Datos de la autorizacion del jefe de carrera.
+        public string Folio { get; set; } = string.Empty;
+        public string AutorizadoPor { get; set; } = string.Empty;
     }
 }

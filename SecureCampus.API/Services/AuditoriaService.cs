@@ -16,6 +16,7 @@ namespace SecureCampus.API.Services
         public const string Inscripcion = "Inscripcion";
         public const string Calificacion = "Calificacion";
         public const string Documento = "Documento";
+        public const string Solicitud = "Solicitud";
     }
 
     // Registra en la bitacora los movimientos de cada actor.

@@ -26,5 +26,9 @@ namespace SecureCampus.API.Models
         /// Define la llave foranea hacia el departamento.
         [Required]
         public int DepartamentoId { get; set; }
+
+        /// Carrera que coordina el jefe. Autoriza las solicitudes
+        /// (constancias) de los alumnos de esa carrera. Una carrera tiene un solo jefe.
+        public int? CarreraId { get; set; }
     }
 }

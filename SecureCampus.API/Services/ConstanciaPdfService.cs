@@ -6,7 +6,8 @@ using SecureCampus.API.Models;
 
 namespace SecureCampus.API.Services
 {
-    // Servicio encargado de generar constancias de estudios en PDF.
+    // Servicio encargado de generar constancias de inscripcion en PDF.
+    // Solo se genera a partir de una solicitud autorizada por el jefe de carrera.
     public class ConstanciaPdfService
     {
         public byte[] GenerarConstancia(ConstanciaDTO datos)
@@ -35,7 +36,7 @@ namespace SecureCampus.API.Services
 
                             columna.Item()
                                 .AlignCenter()
-                                .Text("CONSTANCIA DE ESTUDIOS")
+                                .Text("CONSTANCIA DE INSCRIPCION")
                                 .FontSize(16)
                                 .Bold();
 
@@ -44,7 +45,7 @@ namespace SecureCampus.API.Services
                                     $"Por medio de la presente se hace constar que " +
                                     $"{datos.NombreEstudiante}, con numero de control " +
                                     $"{datos.NumeroControl}, se encuentra actualmente " +
-                                    $"activo(a) como estudiante de la carrera de " +
+                                    $"inscrito(a) como estudiante de la carrera de " +
                                     $"{datos.Carrera}, cursando el semestre " +
                                     $"{datos.Semestre}."
                                 )
@@ -57,6 +58,17 @@ namespace SecureCampus.API.Services
                                     $"{datos.FechaExpedicion:dd/MM/yyyy}"
                                 )
                                 .FontSize(11);
+
+                            // Datos de la autorizacion.
+                            columna.Item()
+                                .PaddingTop(30)
+                                .Column(autorizacion =>
+                                {
+                                    autorizacion.Spacing(4);
+                                    autorizacion.Item().Text($"Folio: {datos.Folio}").FontSize(10).Bold();
+                                    autorizacion.Item().Text($"Autorizo: {datos.AutorizadoPor}").FontSize(10);
+                                    autorizacion.Item().Text("Jefatura de Carrera").FontSize(10);
+                                });
                         });
 
                     // Pie de pagina.

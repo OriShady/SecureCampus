@@ -48,7 +48,7 @@ const TAMANO_PAGINA = 50;
 
 const CATEGORIAS = [
     "Acceso", "Seguridad", "Usuario", "Perfil", "Catalogo",
-    "Curso", "Inscripcion", "Calificacion", "Documento",
+    "Curso", "Inscripcion", "Calificacion", "Documento", "Solicitud",
 ];
 
 const ROLES = ["Estudiante", "Profesor", "Administrador", "Jefe de Carrera"];

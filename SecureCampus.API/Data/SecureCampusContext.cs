@@ -47,6 +47,9 @@ namespace SecureCampus.API.Data
         // Representa los registros de actividad del sistema.
         public DbSet<LogActividad> LogsActividad { get; set; }
 
+        // Representa las solicitudes de los estudiantes.
+        public DbSet<Solicitud> Solicitudes { get; set; }
+
         
         // Configura las restricciones de las tablas.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -77,6 +80,31 @@ namespace SecureCampus.API.Data
             modelBuilder.Entity<Carrera>()
                 .HasIndex(c => c.Clave)
                 .IsUnique();
+
+            // Una carrera tiene un solo jefe.
+            modelBuilder.Entity<PerfilJefe>()
+                .HasIndex(p => p.CarreraId)
+                .IsUnique();
+
+            // Solicitudes: el estudiante y el jefe que la reviso son usuarios.
+            modelBuilder.Entity<Solicitud>()
+                .HasOne(s => s.Estudiante)
+                .WithMany()
+                .HasForeignKey(s => s.EstudianteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Solicitud>()
+                .HasOne(s => s.RevisadoPor)
+                .WithMany()
+                .HasForeignKey(s => s.RevisadoPorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Consultas frecuentes: pendientes por carrera e historial del alumno.
+            modelBuilder.Entity<Solicitud>()
+                .HasIndex(s => new { s.CarreraId, s.Estado });
+
+            modelBuilder.Entity<Solicitud>()
+                .HasIndex(s => s.EstudianteId);
 
             // Agiliza las consultas de auditoria por fecha y por actor.
             modelBuilder.Entity<LogActividad>()

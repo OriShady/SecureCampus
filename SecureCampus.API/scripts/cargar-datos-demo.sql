@@ -4,6 +4,7 @@ PRAGMA foreign_keys = ON;
 BEGIN IMMEDIATE;
 
 DELETE FROM "LogsActividad";
+DELETE FROM "Solicitudes";
 DELETE FROM "Calificaciones";
 DELETE FROM "Inscripciones";
 DELETE FROM "Documentos";
@@ -111,12 +112,13 @@ INSERT INTO "PerfilesAdministradores"
     ("Id", "NumeroEmpleado", "NivelAcceso", "UsuarioId")
 VALUES (1, 'ADM-DEMO-001', 'Completo', 1);
 
+-- Cada jefe coordina una carrera y autoriza las constancias de sus alumnos.
 INSERT INTO "PerfilesJefes"
-    ("Id", "NumeroEmpleado", "FechaNombramiento", "UsuarioId", "DepartamentoId")
+    ("Id", "NumeroEmpleado", "FechaNombramiento", "UsuarioId", "DepartamentoId", "CarreraId")
 VALUES
-    (1, 'JEF-DEMO-001', '2026-01-15T00:00:00Z', 2, 2),
-    (2, 'JEF-DEMO-002', '2026-01-15T00:00:00Z', 3, 1),
-    (3, 'JEF-DEMO-003', '2026-01-15T00:00:00Z', 4, 3);
+    (1, 'JEF-DEMO-001', '2026-01-15T00:00:00Z', 2, 2, 1),
+    (2, 'JEF-DEMO-002', '2026-01-15T00:00:00Z', 3, 1, 2),
+    (3, 'JEF-DEMO-003', '2026-01-15T00:00:00Z', 4, 3, 3);
 
 INSERT INTO "PerfilesProfesores"
     ("Id", "NumeroEmpleado", "UsuarioId", "DepartamentoId")
