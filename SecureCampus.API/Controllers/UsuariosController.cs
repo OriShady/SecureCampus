@@ -22,13 +22,18 @@ namespace SecureCampus.API.Controllers
         // Servicio para generar el hash de contraseñas.
         private readonly PasswordService _passwordService;
 
+        // Bitacora de movimientos.
+        private readonly AuditoriaService _auditoria;
+
         // Inicializa el controlador.
         public UsuariosController(
             SecureCampusContext context,
-            PasswordService passwordService)
+            PasswordService passwordService,
+            AuditoriaService auditoria)
         {
             _context = context;
             _passwordService = passwordService;
+            _auditoria = auditoria;
         }
 
         // Obtiene todos los usuarios registrados.
@@ -92,19 +97,13 @@ namespace SecureCampus.API.Controllers
             _context.Usuarios.Add(usuario);
             await _context.SaveChangesAsync();
 
-            // Crea un log con el ID del usuario registrado.
-            var log = new LogActividad
-            {
-                Fecha = DateTime.UtcNow,
-                Categoria = "Usuario",
-                Accion = "UsuarioRegistrado",
-                Descripcion = $"Se registro un nuevo usuario con rol {usuario.Rol}.",
-                UsuarioId = UsuarioActualId,
-                UsuarioAfectadoId = usuario.Id
-            };
+            // Registra el movimiento con el ID del usuario creado.
+            _auditoria.Registrar(
+                CategoriaLog.Usuario,
+                "UsuarioRegistrado",
+                $"Se registro a {usuario.Correo} con rol {usuario.Rol}.",
+                usuarioAfectadoId: usuario.Id);
 
-            // Guarda la actividad en SQLite.
-            _context.LogsActividad.Add(log);
             await _context.SaveChangesAsync();
 
             // Confirma ambos registros.

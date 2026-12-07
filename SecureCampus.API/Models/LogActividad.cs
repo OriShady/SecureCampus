@@ -26,5 +26,11 @@ namespace SecureCampus.API.Models
 
         // Identificador del usuario afectado.
         public int? UsuarioAfectadoId { get; set; }
+
+        // Direccion IP desde la que se realizo la accion.
+        // Solo se registra como dato de auditoria; los bloqueos
+        // se aplican al usuario, no a la IP.
+        [System.ComponentModel.DataAnnotations.MaxLength(45)]
+        public string? DireccionIp { get; set; }
     }
 }

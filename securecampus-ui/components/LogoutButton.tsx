@@ -1,15 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { cerrarSesion } from "../services/api";
+import { api, cerrarSesion } from "../services/api";
 
 // Define el componente funcional para el cierre de sesion.
 export default function LogoutButton() {
     // Inicializa el controlador de rutas.
     const router = useRouter();
 
-    // Elimina los datos de sesion (usuario y token) y redirige a la ruta principal.
-    const handleLogout = () => {
+    // Registra el cierre en la bitacora, elimina los datos de sesion
+    // (usuario y token) y redirige a la ruta principal.
+    const handleLogout = async () => {
+        try {
+            await api.post("/auth/logout", {});
+        } catch (error) {
+            // Si el backend no responde, la sesion se cierra de todos modos.
+            console.error(error);
+        }
         cerrarSesion();
         router.push("/");
     };

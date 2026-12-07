@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
@@ -16,9 +17,15 @@ namespace SecureCampus.API.Controllers
         private readonly SecureCampusContext _context;
 
         /// Inicializa el contexto
-        public PerfilesProfesoresController(SecureCampusContext context)
+        // Bitacora de movimientos.
+        private readonly AuditoriaService _auditoria;
+
+        public PerfilesProfesoresController(
+            SecureCampusContext context,
+            AuditoriaService auditoria)
         {
             _context = context;
+            _auditoria = auditoria;
         }
 
         /// Configura la peticion GET
@@ -52,6 +59,13 @@ namespace SecureCampus.API.Controllers
 
             // Agrega la entidad al contexto
             _context.PerfilesProfesores.Add(perfilProfesor);
+
+            _auditoria.Registrar(
+                CategoriaLog.Perfil,
+                "PerfilProfesorCreado",
+                $"Se asigno el departamento {perfilProfesor.DepartamentoId} al profesor.",
+                usuarioAfectadoId: perfilProfesor.UsuarioId);
+
             // Aplica la transaccion en la base de datos
             await _context.SaveChangesAsync();
 

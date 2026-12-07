@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.DTOs;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
@@ -13,12 +14,16 @@ namespace SecureCampus.API.Controllers
     public class InscripcionesController : ApiBaseController
     {
         private readonly SecureCampusContext _context;
+        private readonly AuditoriaService _auditoria;
 
         /// Inicializa el controlador asignando el contexto de la base de datos.
         /// Contexto inyectado por el framework.
-        public InscripcionesController(SecureCampusContext context)
+        public InscripcionesController(
+            SecureCampusContext context,
+            AuditoriaService auditoria)
         {
             _context = context;
+            _auditoria = auditoria;
         }
 
         /// Inserta un nuevo registro de inscripcion validando que no existan duplicados.
@@ -72,23 +77,13 @@ namespace SecureCampus.API.Controllers
         await _context.SaveChangesAsync();
 
         // Registrar la actividad en el historial.
-        var log = new LogActividad
-        {
-            Fecha = DateTime.UtcNow,
-            Categoria = "Inscripcion",
-            Accion = "InscripcionRegistrada",
-            Descripcion =
-                $"Se registro la inscripcion del estudiante {inscripcion.EstudianteId} " +
-                $"al curso {inscripcion.CursoId}.",
+        _auditoria.Registrar(
+            CategoriaLog.Inscripcion,
+            "InscripcionRegistrada",
+            $"Se inscribio al estudiante {inscripcion.EstudianteId} " +
+            $"en el curso {inscripcion.CursoId}.",
+            usuarioAfectadoId: inscripcion.EstudianteId);
 
-            // Administrador que realizo la operacion.
-            UsuarioId = UsuarioActualId,
-
-            // Estudiante relacionado con la inscripcion.
-            UsuarioAfectadoId = inscripcion.EstudianteId
-        };
-
-        _context.LogsActividad.Add(log);
         await _context.SaveChangesAsync();
 
         // Confirmar la inscripcion y su log.
@@ -206,18 +201,11 @@ namespace SecureCampus.API.Controllers
         _context.Inscripciones.Remove(inscripcion);
 
         // Registrar la actividad de cancelacion.
-        var log = new LogActividad
-        {
-            Fecha = DateTime.UtcNow,
-            Categoria = "Inscripcion",
-            Accion = "InscripcionCancelada",
-            Descripcion =
-                $"Se dio de baja al estudiante {estudianteId} del curso {cursoId}.",
-            UsuarioId = UsuarioActualId,
-            UsuarioAfectadoId = estudianteId
-        };
-
-        _context.LogsActividad.Add(log);
+        _auditoria.Registrar(
+            CategoriaLog.Inscripcion,
+            "InscripcionCancelada",
+            $"Se dio de baja al estudiante {estudianteId} del curso {cursoId}.",
+            usuarioAfectadoId: estudianteId);
 
         // Guardar ambos cambios en SQLite.
         await _context.SaveChangesAsync();

@@ -42,6 +42,7 @@ export default function Dashboard() {
                     { href: "/dashboard/departamentos", titulo: "Departamentos", descripcion: "Administra el catalogo usado para asignar perfiles departamentales." },
                     { href: "/dashboard/cursos", titulo: "Cursos", descripcion: "Administra materias y profesores." },
                     { href: "/dashboard/inscripciones", titulo: "Inscripciones", descripcion: "Gestiona alumnos inscritos en los cursos." },
+                    { href: "/dashboard/auditoria", titulo: "Auditoria y Logs", descripcion: "Consulta los movimientos de todos los actores del sistema." },
                 ];
 
     return (

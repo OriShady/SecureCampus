@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
@@ -16,9 +17,15 @@ namespace SecureCampus.API.Controllers
         private readonly SecureCampusContext _context;
 
         /// Inicializa el contexto
-        public PerfilesEstudiantesController(SecureCampusContext context)
+        // Bitacora de movimientos.
+        private readonly AuditoriaService _auditoria;
+
+        public PerfilesEstudiantesController(
+            SecureCampusContext context,
+            AuditoriaService auditoria)
         {
             _context = context;
+            _auditoria = auditoria;
         }
 
         /// Configura la peticion GET
@@ -59,6 +66,13 @@ namespace SecureCampus.API.Controllers
         {
             // Agrega la entidad al contexto
             _context.PerfilesEstudiantes.Add(perfilEstudiante);
+
+            _auditoria.Registrar(
+                CategoriaLog.Perfil,
+                "PerfilEstudianteCreado",
+                $"Se creo el perfil academico con numero de control {perfilEstudiante.NumeroControl}.",
+                usuarioAfectadoId: perfilEstudiante.UsuarioId);
+
             // Aplica la transaccion en la base de datos
             await _context.SaveChangesAsync();
 
@@ -94,7 +108,14 @@ namespace SecureCampus.API.Controllers
             }
 
             // Actualiza solamente el estado academico.
+            var estadoAnterior = perfil.EstadoAcademico;
             perfil.EstadoAcademico = nuevoEstado;
+
+            _auditoria.Registrar(
+                CategoriaLog.Perfil,
+                "EstadoAcademicoActualizado",
+                $"Estado academico: {estadoAnterior} -> {nuevoEstado}.",
+                usuarioAfectadoId: perfil.UsuarioId);
 
             await _context.SaveChangesAsync();
 

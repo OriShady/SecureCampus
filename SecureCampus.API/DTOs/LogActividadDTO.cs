@@ -1,4 +1,6 @@
 
+using SecureCampus.API.Models;
+
 namespace SecureCampus.API.DTOs
 {
     // Datos que se mostraran en el historial de actividades.
@@ -7,7 +9,7 @@ namespace SecureCampus.API.DTOs
         // Identificador del registro.
         public int Id { get; set; }
 
-        // Fecha y hora de la actividad.
+        // Fecha y hora de la actividad (UTC).
         public DateTime Fecha { get; set; }
 
         // Categoria del evento.
@@ -22,7 +24,26 @@ namespace SecureCampus.API.DTOs
         // Usuario responsable de la accion.
         public int? UsuarioId { get; set; }
 
+        // Nombre y rol del responsable.
+        public string? UsuarioNombre { get; set; }
+        public RolUsuario? UsuarioRol { get; set; }
+
         // Usuario afectado por la accion.
         public int? UsuarioAfectadoId { get; set; }
+
+        // Nombre del usuario afectado.
+        public string? UsuarioAfectadoNombre { get; set; }
+
+        // IP desde la que se realizo la accion.
+        public string? DireccionIp { get; set; }
+    }
+
+    // Pagina de resultados del historial.
+    public class PaginaLogsDTO
+    {
+        public int Total { get; set; }
+        public int Pagina { get; set; }
+        public int Tamano { get; set; }
+        public List<LogActividadDTO> Registros { get; set; } = new();
     }
 }

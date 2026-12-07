@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 using System.Security.Claims;
 
 namespace SecureCampus.API.Controllers
@@ -23,13 +24,16 @@ namespace SecureCampus.API.Controllers
 
         private readonly SecureCampusContext _context;
         private readonly IWebHostEnvironment _environment;
+        private readonly AuditoriaService _auditoria;
 
         public DocumentosController(
             SecureCampusContext context,
-            IWebHostEnvironment environment)
+            IWebHostEnvironment environment,
+            AuditoriaService auditoria)
         {
             _context = context;
             _environment = environment;
+            _auditoria = auditoria;
         }
 
         // Obtiene todos los documentos registrados.
@@ -185,6 +189,13 @@ namespace SecureCampus.API.Controllers
             try
             {
                 _context.Documentos.Add(documento);
+
+                _auditoria.Registrar(
+                    CategoriaLog.Documento,
+                    "DocumentoCargado",
+                    $"Se cargo el documento \"{documento.NombreArchivo}\".",
+                    usuarioAfectadoId: estudianteId);
+
                 await _context.SaveChangesAsync();
             }
             catch
@@ -270,6 +281,12 @@ namespace SecureCampus.API.Controllers
             {
                 contentType = "application/octet-stream";
             }
+
+            await _auditoria.RegistrarYGuardarAsync(
+                CategoriaLog.Documento,
+                "DocumentoDescargado",
+                $"Se descargo el documento {documento.Id} \"{documento.NombreArchivo}\".",
+                usuarioAfectadoId: estudianteId);
 
             var stream = System.IO.File.OpenRead(rutaCompleta);
 
@@ -440,6 +457,12 @@ namespace SecureCampus.API.Controllers
 
             byte[] pdf = servicio.GenerarKardex(datos);
 
+            await _auditoria.RegistrarYGuardarAsync(
+                CategoriaLog.Documento,
+                "KardexDescargado",
+                "El estudiante descargo su kardex.",
+                usuarioAfectadoId: estudianteId);
+
             // Devuelve el PDF como archivo descargable.
             return File(
                 pdf,
@@ -530,6 +553,12 @@ namespace SecureCampus.API.Controllers
             // Genera y devuelve el archivo PDF.
             var servicio = new SecureCampus.API.Services.ConstanciaPdfService();
             byte[] pdf = servicio.GenerarConstancia(datos);
+
+            await _auditoria.RegistrarYGuardarAsync(
+                CategoriaLog.Documento,
+                "ConstanciaDescargada",
+                "El estudiante descargo su constancia de inscripcion.",
+                usuarioAfectadoId: estudianteId);
 
             return File(
                 pdf,

@@ -63,6 +63,13 @@ namespace SecureCampus.API.Data
                     c.NumeroParcial
                 })
                 .IsUnique();
+
+            // Agiliza las consultas de auditoria por fecha y por actor.
+            modelBuilder.Entity<LogActividad>()
+                .HasIndex(l => l.Fecha);
+
+            modelBuilder.Entity<LogActividad>()
+                .HasIndex(l => l.UsuarioId);
         }
 
     }

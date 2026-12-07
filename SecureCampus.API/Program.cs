@@ -44,6 +44,11 @@ builder.Services.AddScoped<
     Microsoft.AspNetCore.Identity.PasswordHasher<SecureCampus.API.Models.Usuario>>();
 builder.Services.AddScoped<PasswordService>();
 
+// Registra la bitacora de auditoria; necesita la peticion actual
+// para conocer al actor (token) y su IP.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AuditoriaService>();
+
 
 // Obtener la configuracion JWT.
 var jwtKey = builder.Configuration["Jwt:Key"]
@@ -152,6 +157,9 @@ app.UseCors("PermitirFrontend");
 
 // Verifica la identidad del usuario.
 app.UseAuthentication();
+
+// Registra en la bitacora los accesos denegados (403).
+app.UseMiddleware<SecureCampus.API.Middlewares.AuditoriaAccesoMiddleware>();
 
 // Comprueba los permisos de acceso.
 app.UseAuthorization();

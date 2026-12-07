@@ -25,3 +25,5 @@ SecureCampus.db
 # Archivos temporales de Python
 __pycache__/
 *.pyc
+# Documentos cargados por los estudiantes (datos personales)
+App_Data/

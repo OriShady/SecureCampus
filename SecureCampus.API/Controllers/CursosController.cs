@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
@@ -15,9 +16,15 @@ namespace SecureCampus.API.Controllers
         private readonly SecureCampusContext _context;
 
         /// Inicializa el contexto
-        public CursosController(SecureCampusContext context)
+        // Bitacora de movimientos.
+        private readonly AuditoriaService _auditoria;
+
+        public CursosController(
+            SecureCampusContext context,
+            AuditoriaService auditoria)
         {
             _context = context;
+            _auditoria = auditoria;
         }
 
         /// Configura la peticion GET
@@ -51,6 +58,13 @@ namespace SecureCampus.API.Controllers
             _context.Cursos.Add(curso);
             // Aplica la transaccion en la base de datos
             await _context.SaveChangesAsync();
+
+            // Registra el movimiento ya con el ID asignado.
+            await _auditoria.RegistrarYGuardarAsync(
+                CategoriaLog.Curso,
+                "CursoCreado",
+                $"Se creo el curso {curso.Id} \"{curso.Nombre}\" con {curso.CantidadParciales} parciales.",
+                usuarioAfectadoId: curso.ProfesorId);
 
             // Retorna el estado de creacion
             return CreatedAtAction(nameof(GetCursos), new { id = curso.Id }, curso);

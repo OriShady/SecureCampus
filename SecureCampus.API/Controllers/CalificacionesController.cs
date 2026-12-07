@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.DTOs;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
@@ -15,10 +16,16 @@ namespace SecureCampus.API.Controllers
         /// Almacena la referencia al contexto
         private readonly SecureCampusContext _context;
 
+        /// Bitacora de movimientos
+        private readonly AuditoriaService _auditoria;
+
         /// Inicializa el contexto
-        public CalificacionesController(SecureCampusContext context)
+        public CalificacionesController(
+            SecureCampusContext context,
+            AuditoriaService auditoria)
         {
             _context = context;
+            _auditoria = auditoria;
         }
 
         /// Configura la peticion GET
@@ -92,8 +99,15 @@ namespace SecureCampus.API.Controllers
                 });
             }
 
-            // Guarda la calificacion parcial.
+            // Guarda la calificacion parcial junto con su registro de auditoria.
             _context.Calificaciones.Add(calificacion);
+
+            _auditoria.Registrar(
+                CategoriaLog.Calificacion,
+                "CalificacionRegistrada",
+                $"Parcial {calificacion.NumeroParcial} de \"{curso.Nombre}\": {calificacion.Valor}.",
+                usuarioAfectadoId: calificacion.EstudianteId);
+
             await _context.SaveChangesAsync();
 
             return CreatedAtAction(
@@ -140,8 +154,16 @@ namespace SecureCampus.API.Controllers
                 });
             }
 
-            // Actualiza solamente el valor.
+            // Actualiza solamente el valor y conserva el anterior en la bitacora.
+            int valorAnterior = calificacion.Valor;
             calificacion.Valor = nuevoValor;
+
+            _auditoria.Registrar(
+                CategoriaLog.Calificacion,
+                "CalificacionCorregida",
+                $"Parcial {calificacion.NumeroParcial} del curso {calificacion.CursoId}: " +
+                $"{valorAnterior} -> {nuevoValor}.",
+                usuarioAfectadoId: calificacion.EstudianteId);
 
             await _context.SaveChangesAsync();
 

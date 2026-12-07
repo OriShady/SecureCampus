@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
@@ -15,9 +16,15 @@ namespace SecureCampus.API.Controllers
         private readonly SecureCampusContext _context;
 
         /// Inicializa el contexto
-        public DepartamentosController(SecureCampusContext context)
+        // Bitacora de movimientos.
+        private readonly AuditoriaService _auditoria;
+
+        public DepartamentosController(
+            SecureCampusContext context,
+            AuditoriaService auditoria)
         {
             _context = context;
+            _auditoria = auditoria;
         }
 
         /// Configura la peticion GET
@@ -47,6 +54,11 @@ namespace SecureCampus.API.Controllers
 
             _context.Departamentos.Add(departamento);
             await _context.SaveChangesAsync();
+
+            await _auditoria.RegistrarYGuardarAsync(
+                CategoriaLog.Catalogo,
+                "DepartamentoCreado",
+                $"Se creo el departamento {departamento.Id} \"{departamento.Nombre}\".");
 
             return CreatedAtAction(nameof(GetDepartamentos), new { id = departamento.Id }, departamento);
         }

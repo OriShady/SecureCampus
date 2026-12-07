@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
@@ -15,9 +16,15 @@ namespace SecureCampus.API.Controllers
         private readonly SecureCampusContext _context;
 
         // Recibe la conexión a la base de datos
-        public PerfilesJefesController(SecureCampusContext context)
+        // Bitacora de movimientos.
+        private readonly AuditoriaService _auditoria;
+
+        public PerfilesJefesController(
+            SecureCampusContext context,
+            AuditoriaService auditoria)
         {
             _context = context;
+            _auditoria = auditoria;
         }
 
         // GET: api/PerfilesJefes
@@ -51,6 +58,12 @@ namespace SecureCampus.API.Controllers
             }
 
             _context.PerfilesJefes.Add(perfil);
+
+            _auditoria.Registrar(
+                CategoriaLog.Perfil,
+                "PerfilJefeCreado",
+                $"Se asigno el departamento {perfil.DepartamentoId} al jefe de carrera.",
+                usuarioAfectadoId: perfil.UsuarioId);
 
             await _context.SaveChangesAsync();
 

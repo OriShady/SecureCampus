@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
 using SecureCampus.API.Models;
+using SecureCampus.API.Services;
 
 namespace SecureCampus.API.Controllers
 {
@@ -16,9 +17,15 @@ namespace SecureCampus.API.Controllers
         private readonly SecureCampusContext _context;
 
         /// Inicializa el contexto
-        public CarrerasController(SecureCampusContext context)
+        // Bitacora de movimientos.
+        private readonly AuditoriaService _auditoria;
+
+        public CarrerasController(
+            SecureCampusContext context,
+            AuditoriaService auditoria)
         {
             _context = context;
+            _auditoria = auditoria;
         }
 
         /// Configura la peticion GET
@@ -41,6 +48,11 @@ namespace SecureCampus.API.Controllers
             _context.Carreras.Add(carrera);
             // Aplica la transaccion en la base de datos
             await _context.SaveChangesAsync();
+
+            await _auditoria.RegistrarYGuardarAsync(
+                CategoriaLog.Catalogo,
+                "CarreraCreada",
+                $"Se creo la carrera {carrera.Id} \"{carrera.Nombre}\".");
 
             // Retorna el estado de creacion
             return CreatedAtAction(nameof(GetCarreras), new { id = carrera.Id }, carrera);

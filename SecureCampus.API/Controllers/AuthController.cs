@@ -19,38 +19,36 @@ namespace SecureCampus.API.Controllers
     private readonly SecureCampusContext _context;
     private readonly JwtService _jwtService;
     private readonly PasswordService _passwordService;
+    private readonly AuditoriaService _auditoria;
 
-    // Recibe el contexto, el servicio JWT y el de contraseñas.
+    // Recibe el contexto, el servicio JWT, el de contraseñas y el de auditoria.
     public AuthController(
         SecureCampusContext context,
         JwtService jwtService,
-        PasswordService passwordService)
+        PasswordService passwordService,
+        AuditoriaService auditoria)
     {
         _context = context;
         _jwtService = jwtService;
         _passwordService = passwordService;
+        _auditoria = auditoria;
     }
 
 
         
         // Registra las actividades de acceso en la base de datos.
+        // Durante el login aun no hay token, por eso el actor se indica explicitamente.
         private void RegistrarLog(
             string accion,
             string descripcion,
             int? usuarioId = null)
         {
-            var log = new LogActividad
-            {
-                Fecha = DateTime.UtcNow,
-                Categoria = "Acceso",
-                Accion = accion,
-                Descripcion = descripcion,
-                UsuarioId = usuarioId,
-                UsuarioAfectadoId = usuarioId
-            };
-
-            // Prepara el registro para guardarlo en SQLite.
-            _context.LogsActividad.Add(log);
+            _auditoria.Registrar(
+                CategoriaLog.Acceso,
+                accion,
+                descripcion,
+                usuarioAfectadoId: usuarioId,
+                usuarioId: usuarioId);
         }
 
 
@@ -69,6 +67,14 @@ namespace SecureCampus.API.Controllers
 
             if (usuario == null)
             {
+                // Registrar el intento con un correo que no existe.
+                RegistrarLog(
+                    "LoginFallido",
+                    $"Intento de inicio de sesion con un correo no registrado: {request.Correo}"
+                );
+
+                await _context.SaveChangesAsync();
+
                 return Unauthorized(new
                 {
                     mensaje = "Credenciales invalidas."
@@ -207,6 +213,21 @@ namespace SecureCampus.API.Controllers
             token
         });
 
+        }
+
+        // Registra el cierre de sesion del usuario autenticado.
+        // El token JWT sigue siendo valido hasta su expiracion;
+        // el frontend lo elimina del navegador.
+        [Authorize]
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout()
+        {
+            await _auditoria.RegistrarYGuardarAsync(
+                CategoriaLog.Acceso,
+                "CierreSesion",
+                "El usuario cerro su sesion.");
+
+            return Ok(new { mensaje = "Sesion cerrada." });
         }
     }
 }
