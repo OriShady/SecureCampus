@@ -18,3 +18,10 @@ Thumbs.db
 # Archivos de base de datos de desarrollo local
 
 SecureCampus.db
+
+# Entorno virtual de Python
+.venv/
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
