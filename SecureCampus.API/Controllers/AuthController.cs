@@ -17,14 +17,17 @@ namespace SecureCampus.API.Controllers
         
     private readonly SecureCampusContext _context;
     private readonly JwtService _jwtService;
+    private readonly PasswordService _passwordService;
 
-    // Recibe el contexto y el servicio JWT.
+    // Recibe el contexto, el servicio JWT y el de contraseñas.
     public AuthController(
         SecureCampusContext context,
-        JwtService jwtService)
+        JwtService jwtService,
+        PasswordService passwordService)
     {
         _context = context;
         _jwtService = jwtService;
+        _passwordService = passwordService;
     }
 
 
@@ -113,9 +116,11 @@ namespace SecureCampus.API.Controllers
             }
 
 
-            // Comparacion provisional de contraseña.
-            // La proteccion de contraseñas queda pendiente.
-            if (usuario.Password != request.Password)
+            // Compara la contraseña contra el hash guardado.
+            var (passwordValida, requiereRehash) =
+                _passwordService.Verificar(usuario, request.Password);
+
+            if (!passwordValida)
             {
                 usuario.IntentosFallidos++;
                 usuario.UltimoIntentoFallido = ahora;
@@ -159,6 +164,13 @@ namespace SecureCampus.API.Controllers
                 {
                     mensaje = "Credenciales invalidas."
                 });
+            }
+
+            // Actualiza el hash si el algoritmo cambio de parametros.
+            if (requiereRehash)
+            {
+                usuario.Password = _passwordService.GenerarHash(
+                    usuario, request.Password);
             }
 
             // Reiniciar contador si el acceso es correcto.

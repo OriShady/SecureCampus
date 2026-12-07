@@ -38,6 +38,12 @@ builder.Services.AddControllers();
 // Registra el servicio encargado de generar tokens JWT.
 builder.Services.AddScoped<JwtService>();
 
+// Registra el hash de contraseñas (PBKDF2 con sal aleatoria).
+builder.Services.AddScoped<
+    Microsoft.AspNetCore.Identity.IPasswordHasher<SecureCampus.API.Models.Usuario>,
+    Microsoft.AspNetCore.Identity.PasswordHasher<SecureCampus.API.Models.Usuario>>();
+builder.Services.AddScoped<PasswordService>();
+
 
 // Obtener la configuracion JWT.
 var jwtKey = builder.Configuration["Jwt:Key"]
@@ -104,6 +110,23 @@ builder.Services.AddSwaggerGen(options =>
 
 
 var app = builder.Build();
+
+
+// Protege las contraseñas que aun esten guardadas en texto plano.
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<SecureCampusContext>();
+    var passwordService = scope.ServiceProvider.GetRequiredService<PasswordService>();
+
+    int convertidas = await passwordService.MigrarPasswordsEnTextoPlanoAsync(context);
+
+    if (convertidas > 0)
+    {
+        app.Logger.LogWarning(
+            "Se convirtieron {Cantidad} contraseñas en texto plano a hash.",
+            convertidas);
+    }
+}
 
 
 // Habilita Swagger en el entorno de desarrollo
