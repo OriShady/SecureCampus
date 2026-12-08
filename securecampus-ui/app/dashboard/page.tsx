@@ -32,7 +32,7 @@ export default function Dashboard() {
         : usuario?.rol === 1
             ? [
                 { href: "/dashboard/calificaciones", titulo: "Calificaciones", descripcion: "Registra evaluaciones para tus alumnos inscritos." },
-                { href: "/dashboard/mis-listas", titulo: "Mis Listas", descripcion: "Consulta e imprime los alumnos de tus grupos." },
+                { href: "/dashboard/mis-listas", titulo: "Mis Listas", descripcion: "Descarga las listas de conformidad, asistencia, calificaciones y diagnostico de tus grupos." },
             ]
             : usuario?.rol === 3
                 ? [

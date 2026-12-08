@@ -24,6 +24,14 @@ interface SesionProfesor {
     rol: number;
 }
 
+// Listas en PDF que el profesor puede descargar de cada grupo.
+const LISTAS = [
+    { tipo: "conformidad", titulo: "Conformidad", descripcion: "Calificaciones con espacio para la firma de conformidad del alumno." },
+    { tipo: "asistencia", titulo: "Asistencia", descripcion: "Formato para registrar la asistencia por sesion." },
+    { tipo: "calificaciones", titulo: "Calificaciones", descripcion: "Parciales, promedio final, situacion y resumen del grupo." },
+    { tipo: "diagnostico", titulo: "Diagnostico", descripcion: "Formato para la evaluacion diagnostica del curso." },
+] as const;
+
 export default function MisListas() {
     const [profesorId, setProfesorId] = useState<number | null>(null);
     const [cursos, setCursos] = useState<Curso[]>([]);
@@ -32,6 +40,7 @@ export default function MisListas() {
     const [cargandoCursos, setCargandoCursos] = useState(true);
     const [cargandoLista, setCargandoLista] = useState(false);
     const [error, setError] = useState("");
+    const [descargando, setDescargando] = useState<string | null>(null);
 
     useEffect(() => {
         const cargarCursos = async () => {
@@ -94,6 +103,31 @@ export default function MisListas() {
     }, [cursoId, profesorId]);
 
     const cursoSeleccionado = cursos.find((curso) => curso.id === Number(cursoId));
+
+    // Descarga una de las listas del grupo en PDF.
+    const descargarLista = async (tipo: string, titulo: string) => {
+        if (!cursoId) return;
+        setDescargando(tipo);
+        setError("");
+        try {
+            const contenido = await api.download(`/listas/curso/${cursoId}/${tipo}`);
+            const url = URL.createObjectURL(contenido);
+            const enlace = document.createElement("a");
+            const grupo = (cursoSeleccionado?.nombre ?? cursoId)
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^A-Za-z0-9-]+/g, "_").replace(/^_+|_+$/g, "");
+            enlace.href = url;
+            enlace.download = `Lista_${titulo}_${grupo}.pdf`;
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "No se pudo descargar la lista.");
+        } finally {
+            setDescargando(null);
+        }
+    };
     const alumnosOrdenados = [...inscripciones].sort((a, b) =>
         nombreAlumno(a).localeCompare(nombreAlumno(b), "es")
     );
@@ -102,7 +136,7 @@ export default function MisListas() {
         <section className="printable-area mx-auto w-full max-w-4xl space-y-6">
             <header className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 className="text-xl font-bold text-gray-800">Mis Listas</h2>
-                <p className="mt-2 text-gray-600">Consulta e imprime el listado de alumnos inscritos en tus grupos.</p>
+                <p className="mt-2 text-gray-600">Consulta tus grupos y descarga sus listas de conformidad, asistencia, calificaciones y diagnostico en PDF.</p>
             </header>
 
             <div className="print-hidden rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
@@ -120,6 +154,33 @@ export default function MisListas() {
             </div>
 
             {error && <p role="alert" className="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+
+            {cursoId && (
+                <div className="print-hidden rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                    <h3 className="mb-1 text-lg font-bold text-blue-900">Descargar listas (PDF)</h3>
+                    <p className="mb-4 text-sm text-gray-600">
+                        {inscripciones.length === 0 && !cargandoLista
+                            ? "Disponibles cuando el grupo tenga alumnos inscritos."
+                            : "Se generan con los alumnos inscritos y las calificaciones capturadas hasta este momento."}
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {LISTAS.map((lista) => (
+                            <button
+                                key={lista.tipo}
+                                type="button"
+                                onClick={() => descargarLista(lista.tipo, lista.titulo)}
+                                disabled={cargandoLista || inscripciones.length === 0 || descargando !== null}
+                                className="flex flex-col items-start rounded-lg border border-gray-200 bg-slate-50 p-4 text-left transition-colors hover:border-orange-500 hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <span className="font-semibold text-blue-900">
+                                    {descargando === lista.tipo ? "Generando..." : `Lista de ${lista.titulo}`}
+                                </span>
+                                <span className="mt-1 text-xs text-gray-600">{lista.descripcion}</span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {cursoId && (
                 <div id="mis-listas-print" className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
