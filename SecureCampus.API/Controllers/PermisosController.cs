@@ -33,6 +33,7 @@ namespace SecureCampus.API.Controllers
             new("Acceso", "Cambiar su contrasena", Propio, Propio, Propio, Propio),
 
             new("Perfil", "Consultar su perfil", Propio, Propio, Propio, Propio),
+            new("Perfil", "Consultar su promedio, creditos e historial academico", Propio, null, null, null),
 
             new("Calificaciones", "Consultar calificaciones y promedios", Propio, SusGrupos, Consulta, SuCarrera),
             new("Calificaciones", "Capturar y modificar calificaciones", null, SusGrupos, null, null),
@@ -60,6 +61,7 @@ namespace SecureCampus.API.Controllers
             new("Administracion de usuarios", "Registrar usuarios de cualquier rol", null, null, Todos, null),
             new("Administracion de usuarios", "Asignar carrera a jefes y departamento a profesores", null, null, Todos, null),
             new("Administracion de usuarios", "Registrar carreras y departamentos", null, null, Todos, null),
+            new("Administracion de usuarios", "Registrar los creditos del plan de cada carrera", null, null, Todos, null),
             new("Administracion de usuarios", "Atender solicitudes de recuperacion de acceso", null, null, Todos, null),
             new("Administracion de usuarios", "Restablecer contrasena (temporal)", null, null, "Otras cuentas", null, Condicionada: true),
             new("Administracion de usuarios", "Desbloquear cuenta", null, null, "Otras cuentas", null, Condicionada: true),

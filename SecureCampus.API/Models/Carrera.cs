@@ -19,5 +19,10 @@ namespace SecureCampus.API.Models
         [Required(ErrorMessage = "La clave es obligatoria.")]
         [RegularExpression("^[A-Z]{3}$", ErrorMessage = "La clave debe tener exactamente 3 letras mayusculas.")]
         public string Clave { get; set; } = string.Empty;
+
+        /// Total de creditos del plan de estudios. Sirve para mostrar
+        /// el avance curricular del alumno. Puede faltar en carreras anteriores.
+        [Range(1, 999, ErrorMessage = "Los creditos del plan deben estar entre 1 y 999.")]
+        public int? CreditosPlan { get; set; }
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
+using SecureCampus.API.DTOs;
 using SecureCampus.API.Models;
 using SecureCampus.API.Services;
 
@@ -62,6 +63,110 @@ namespace SecureCampus.API.Controllers
             }
 
             return perfil;
+        }
+
+        // GET: api/PerfilesEstudiantes/mio/academico
+        // Perfil del estudiante autenticado: carrera, semestre, promedio general,
+        // creditos, materias aprobadas e historial con calificacion final y profesor.
+        [Authorize(Roles = RolEstudiante)]
+        [HttpGet("mio/academico")]
+        public async Task<ActionResult<PerfilAcademicoDTO>> GetMiPerfilAcademico()
+        {
+            int usuarioId = UsuarioActualId;
+
+            var datos = await _context.PerfilesEstudiantes
+                .AsNoTracking()
+                .Where(p => p.UsuarioId == usuarioId)
+                .Select(p => new
+                {
+                    p.SemestreActual,
+                    p.EstadoAcademico,
+                    Usuario = _context.Usuarios.First(u => u.Id == p.UsuarioId),
+                    Carrera = _context.Carreras.FirstOrDefault(c => c.Id == p.CarreraId)
+                })
+                .FirstOrDefaultAsync();
+
+            if (datos == null)
+            {
+                return NotFound(new { mensaje = "No tienes un perfil academico registrado." });
+            }
+
+            var materias = await _context.Inscripciones
+                .AsNoTracking()
+                .Where(i => i.EstudianteId == usuarioId)
+                .Select(i => new
+                {
+                    i.Curso!.Id,
+                    i.Curso.Clave,
+                    i.Curso.Nombre,
+                    i.Curso.Creditos,
+                    i.Curso.CantidadParciales,
+                    Profesor = i.Curso.Profesor!.Nombre + " " + i.Curso.Profesor.ApellidoPaterno + " " + i.Curso.Profesor.ApellidoMaterno
+                })
+                .ToListAsync();
+
+            var calificaciones = await _context.Calificaciones
+                .AsNoTracking()
+                .Where(c => c.EstudianteId == usuarioId)
+                .Select(c => new { c.CursoId, c.NumeroParcial, c.Valor })
+                .ToListAsync();
+
+            // Misma regla que el kardex: la final es el promedio redondeado
+            // y solo existe cuando estan capturados todos los parciales.
+            var historial = materias
+                .Select(m =>
+                {
+                    var parciales = Enumerable.Range(1, m.CantidadParciales)
+                        .Select(n => calificaciones
+                            .Where(c => c.CursoId == m.Id && c.NumeroParcial == n)
+                            .Select(c => (int?)c.Valor)
+                            .FirstOrDefault())
+                        .ToList();
+
+                    int? final = parciales.All(v => v.HasValue)
+                        ? (int)Math.Round(parciales.Average(v => v!.Value), 0, MidpointRounding.AwayFromZero)
+                        : null;
+
+                    var estado = final == null
+                        ? EstadoMateria.EnCurso
+                        : final >= ListasPdfService.CalificacionMinimaAprobatoria
+                            ? EstadoMateria.Aprobada
+                            : EstadoMateria.NoAprobada;
+
+                    return new MateriaHistorialDTO
+                    {
+                        CursoId = m.Id,
+                        Clave = m.Clave,
+                        Materia = m.Nombre,
+                        Profesor = m.Profesor.Trim(),
+                        Creditos = m.Creditos,
+                        CalificacionFinal = final,
+                        Estado = estado
+                    };
+                })
+                .OrderBy(m => m.Materia, StringComparer.Create(new System.Globalization.CultureInfo("es-MX"), true))
+                .ToList();
+
+            var finales = historial.Where(m => m.CalificacionFinal.HasValue).Select(m => m.CalificacionFinal!.Value).ToList();
+            var aprobadas = historial.Where(m => m.Estado == EstadoMateria.Aprobada).ToList();
+            var usuario = datos.Usuario;
+
+            return new PerfilAcademicoDTO
+            {
+                Nombre = $"{usuario.Nombre} {usuario.ApellidoPaterno} {usuario.ApellidoMaterno}".Trim(),
+                NumeroControl = usuario.NumeroControl,
+                Correo = usuario.Correo,
+                Carrera = datos.Carrera?.Nombre ?? string.Empty,
+                Semestre = datos.SemestreActual,
+                EstadoAcademico = datos.EstadoAcademico,
+                PromedioGeneral = finales.Count > 0
+                    ? Math.Round(finales.Average(n => (decimal)n), 2, MidpointRounding.AwayFromZero)
+                    : null,
+                CreditosAcumulados = aprobadas.Sum(m => m.Creditos ?? 0),
+                CreditosPlan = datos.Carrera?.CreditosPlan,
+                MateriasAprobadas = aprobadas.Count,
+                Historial = historial
+            };
         }
 
         /// Configura la peticion POST

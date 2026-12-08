@@ -25,10 +25,10 @@ INSERT INTO "Departamentos" ("Id", "Nombre") VALUES
     (3, 'Ciencias Economico-Administrativas');
 
 -- La clave forma el prefijo del numero de control de los alumnos.
-INSERT INTO "Carreras" ("Id", "Nombre", "Clave") VALUES
-    (1, 'Ingenieria en Sistemas Computacionales', 'SIS'),
-    (2, 'Ingenieria Industrial', 'IND'),
-    (3, 'Ingenieria Quimica', 'QUI');
+INSERT INTO "Carreras" ("Id", "Nombre", "Clave", "CreditosPlan") VALUES
+    (1, 'Ingenieria en Sistemas Computacionales', 'SIS', 260),
+    (2, 'Ingenieria Industrial', 'IND', 260),
+    (3, 'Ingenieria Quimica', 'QUI', 260);
 
 -- Todos los usuarios de demostracion usan DemoCampus26! como contrasena.
 -- No reutilizar estas cuentas ni esta contrasena en produccion.

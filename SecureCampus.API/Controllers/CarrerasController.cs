@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureCampus.API.Data;
+using SecureCampus.API.DTOs;
 using SecureCampus.API.Models;
 using SecureCampus.API.Services;
 
@@ -63,6 +64,33 @@ namespace SecureCampus.API.Controllers
 
             // Retorna el estado de creacion
             return CreatedAtAction(nameof(GetCarreras), new { id = carrera.Id }, carrera);
+        }
+
+        // PUT: api/Carreras/5/creditos-plan
+        // Registra o corrige el total de creditos del plan de estudios.
+        [Authorize(Roles = RolAdministrador)]
+        [HttpPut("{id}/creditos-plan")]
+        public async Task<ActionResult<Carrera>> PutCreditosPlan(int id, CreditosPlanDTO datos)
+        {
+            var carrera = await _context.Carreras.FindAsync(id);
+
+            if (carrera == null)
+            {
+                return NotFound(new { mensaje = "La carrera no existe." });
+            }
+
+            if (carrera.CreditosPlan != datos.CreditosPlan)
+            {
+                _auditoria.Registrar(
+                    CategoriaLog.Catalogo,
+                    "CreditosPlanActualizados",
+                    $"Carrera {carrera.Clave}: creditos del plan {carrera.CreditosPlan?.ToString() ?? "(sin registrar)"} -> {datos.CreditosPlan}.");
+
+                carrera.CreditosPlan = datos.CreditosPlan;
+                await _context.SaveChangesAsync();
+            }
+
+            return carrera;
         }
     }
 }
