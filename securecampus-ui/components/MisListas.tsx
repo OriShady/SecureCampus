@@ -26,7 +26,7 @@ interface SesionProfesor {
 
 // Listas en PDF que el profesor puede descargar de cada grupo.
 const LISTAS = [
-    { tipo: "conformidad", titulo: "Conformidad", descripcion: "Calificaciones con espacio para la firma de conformidad del alumno." },
+    { tipo: "conformidad", titulo: "Conformidad", descripcion: "Nombre de cada estudiante con espacio para su firma de conformidad." },
     { tipo: "asistencia", titulo: "Asistencia", descripcion: "Formato para registrar la asistencia por sesion." },
     { tipo: "calificaciones", titulo: "Calificaciones", descripcion: "Parciales, promedio final, situacion y resumen del grupo." },
     { tipo: "diagnostico", titulo: "Diagnostico", descripcion: "Formato para la evaluacion diagnostica del curso." },
