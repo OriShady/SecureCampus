@@ -26,7 +26,7 @@ export default function Dashboard() {
     const accesos = usuario?.rol === 0
         ? [
             { href: "/dashboard/calificaciones", titulo: "Historial Academico", descripcion: "Consulta tus calificaciones registradas." },
-            { href: "/dashboard/documentos", titulo: "Gestion de Documentos", descripcion: "Descarga tu kardex y carga documentos vinculados a tu perfil." },
+            { href: "/dashboard/documentos", titulo: "Gestion de Documentos", descripcion: "Descarga tu kardex academico." },
             { href: "/dashboard/solicitudes", titulo: "Solicitudes", descripcion: "Solicita tu constancia de inscripcion y consulta tu historial." },
         ]
         : usuario?.rol === 1

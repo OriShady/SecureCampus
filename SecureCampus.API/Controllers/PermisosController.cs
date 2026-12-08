@@ -37,7 +37,6 @@ namespace SecureCampus.API.Controllers
             new("Calificaciones", "Consultar calificaciones y promedios", Propio, SusGrupos, Consulta, SuCarrera),
             new("Calificaciones", "Capturar y modificar calificaciones", null, SusGrupos, null, null),
 
-            new("Documentos", "Subir documentos", Propio, null, null, null),
             new("Documentos", "Consultar y descargar documentos", Propio, null, Todos, null),
             new("Documentos", "Descargar kardex", Propio, null, null, null),
 

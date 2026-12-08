@@ -10,18 +10,13 @@ using System.Security.Claims;
 
 namespace SecureCampus.API.Controllers
 {
+    // Documentos del estudiante: kardex y documentos registrados anteriormente.
+    // El estudiante ya no puede cargar documentos; solo consulta y descarga
+    // los que existen. La constancia de inscripcion va por SolicitudesController.
     [Route("api/[controller]")]
     [ApiController]
     public class DocumentosController : ApiBaseController
     {
-        private const long MaximoBytesArchivo = 10 * 1024 * 1024;
-
-        private static readonly HashSet<string> ExtensionesPermitidas =
-            new(StringComparer.OrdinalIgnoreCase)
-            {
-                ".pdf", ".png", ".jpg", ".jpeg"
-            };
-
         private readonly SecureCampusContext _context;
         private readonly IWebHostEnvironment _environment;
         private readonly AuditoriaService _auditoria;
@@ -75,148 +70,6 @@ namespace SecureCampus.API.Controllers
                     EstudianteId = d.EstudianteId
                 })
                 .ToListAsync();
-        }
-
-        // Permite subir documentos PDF e imagenes.
-        // Solo el propio estudiante puede cargar documentos a su expediente.
-        [Authorize(Roles = RolEstudiante)]
-        [HttpPost("estudiante/{estudianteId}")]
-        [RequestSizeLimit(MaximoBytesArchivo + 64 * 1024)]
-        [Consumes("multipart/form-data")]
-        public async Task<ActionResult<DocumentoResumenDTO>> SubirDocumento(
-            int estudianteId,
-            IFormFile archivo)
-        {
-            if (!EsUsuarioActual(estudianteId))
-            {
-                return Prohibido("Solo puedes cargar documentos a tu propio expediente.");
-            }
-
-            var esEstudiante = await _context.Usuarios
-                .AnyAsync(u =>
-                    u.Id == estudianteId &&
-                    u.Rol == RolUsuario.Estudiante);
-
-            if (!esEstudiante)
-            {
-                return NotFound(new
-                {
-                    mensaje = "No se encontro el perfil del estudiante."
-                });
-            }
-
-            if (archivo == null || archivo.Length == 0)
-            {
-                return BadRequest(new
-                {
-                    mensaje = "Selecciona un archivo antes de cargarlo."
-                });
-            }
-
-            if (archivo.Length > MaximoBytesArchivo)
-            {
-                return BadRequest(new
-                {
-                    mensaje = "El archivo no puede superar los 10 MB."
-                });
-            }
-
-            var nombreArchivo = Path.GetFileName(archivo.FileName);
-            var extension = Path.GetExtension(nombreArchivo);
-
-            if (string.IsNullOrWhiteSpace(nombreArchivo) ||
-                !ExtensionesPermitidas.Contains(extension))
-            {
-                return BadRequest(new
-                {
-                    mensaje = "Solo se permiten archivos PDF, PNG y JPG."
-                });
-            }
-
-            // Verifica que el contenido coincida con la extension.
-            await using (var stream = archivo.OpenReadStream())
-            {
-                var encabezado = new byte[8];
-                var bytesLeidos = await stream.ReadAsync(encabezado);
-
-                if (!CoincideConTipo(extension, encabezado, bytesLeidos))
-                {
-                    return BadRequest(new
-                    {
-                        mensaje = "El contenido del archivo no coincide con su extension."
-                    });
-                }
-            }
-
-            // Prepara la carpeta donde se guardara el documento.
-            var directorioEstudiante = Path.Combine(
-                _environment.ContentRootPath,
-                "App_Data",
-                "documentos",
-                estudianteId.ToString()
-            );
-
-            Directory.CreateDirectory(directorioEstudiante);
-
-            var nombreAlmacenado =
-                $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-
-            var rutaCompleta = Path.Combine(
-                directorioEstudiante,
-                nombreAlmacenado
-            );
-
-            var rutaRelativa = Path.GetRelativePath(
-                _environment.ContentRootPath,
-                rutaCompleta
-            );
-
-            // Guarda el archivo en el servidor.
-            await using (var stream = System.IO.File.Create(rutaCompleta))
-            {
-                await archivo.CopyToAsync(stream);
-            }
-
-            // Registra el documento en la base de datos.
-            var documento = new Documento
-            {
-                NombreArchivo = nombreArchivo,
-                RutaFisica = rutaRelativa,
-                FechaCarga = DateTime.UtcNow,
-                EstudianteId = estudianteId
-            };
-
-            try
-            {
-                _context.Documentos.Add(documento);
-
-                _auditoria.Registrar(
-                    CategoriaLog.Documento,
-                    "DocumentoCargado",
-                    $"Se cargo el documento \"{documento.NombreArchivo}\".",
-                    usuarioAfectadoId: estudianteId);
-
-                await _context.SaveChangesAsync();
-            }
-            catch
-            {
-                System.IO.File.Delete(rutaCompleta);
-                throw;
-            }
-
-            var respuesta = new DocumentoResumenDTO
-            {
-                Id = documento.Id,
-                NombreArchivo = documento.NombreArchivo,
-                FechaCarga = documento.FechaCarga,
-                EstudianteId = documento.EstudianteId
-            };
-
-            return CreatedAtAction(
-                nameof(GetDocumentosPorEstudiante),
-                new { estudianteId },
-                respuesta
-            );
         }
 
         // Descarga un documento previamente almacenado.
@@ -474,35 +327,6 @@ namespace SecureCampus.API.Controllers
         
         // La constancia de inscripcion ya no se descarga aqui: requiere una
         // solicitud aprobada por el jefe de carrera (ver SolicitudesController).
-
-
-        // Comprueba la firma inicial de los archivos permitidos.
-        private static bool CoincideConTipo(
-            string extension,
-            byte[] encabezado,
-            int bytesLeidos)
-        {
-            return extension.ToLowerInvariant() switch
-            {
-                ".pdf" => bytesLeidos >= 5 &&
-                    encabezado.AsSpan(0, 5).SequenceEqual("%PDF-"u8),
-
-                ".png" => bytesLeidos >= 8 &&
-                    encabezado.AsSpan(0, 8).SequenceEqual(
-                        new byte[]
-                        {
-                            0x89, 0x50, 0x4E, 0x47,
-                            0x0D, 0x0A, 0x1A, 0x0A
-                        }),
-
-                ".jpg" or ".jpeg" => bytesLeidos >= 3 &&
-                    encabezado[0] == 0xFF &&
-                    encabezado[1] == 0xD8 &&
-                    encabezado[2] == 0xFF,
-
-                _ => false
-            };
-        }
     }
 
     // Datos basicos que se muestran al consultar documentos.
