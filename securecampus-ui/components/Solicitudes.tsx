@@ -1,29 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../services/api";
+import {
+    nombreTipoConstancia,
+    Solicitud,
+    SOLICITUD_APROBADA,
+    SOLICITUD_PENDIENTE,
+} from "../interfaces/Solicitud";
 
-// Solicitud tal como la devuelve el backend.
-interface Solicitud {
-    id: number;
-    folio: string;
-    tipo: number;
-    estado: number;
-    fechaSolicitud: string;
-    motivo: string | null;
-    estudianteId: number;
-    estudianteNumeroControl: string | null;
-    estudianteNombre: string;
-    carreraId: number;
-    carrera: string;
-    revisadoPorNombre: string | null;
-    revisadoPorNumeroControl: string | null;
-    fechaRevision: string | null;
-    comentario: string | null;
-}
-
-const PENDIENTE = 0;
-const APROBADA = 1;
+const PENDIENTE = SOLICITUD_PENDIENTE;
+const APROBADA = SOLICITUD_APROBADA;
 
 const ESTADOS = [
     { nombre: "Pendiente", clase: "bg-amber-100 text-amber-800" },
@@ -63,13 +51,12 @@ export default function Solicitudes() {
 }
 
 // ---------------------------------------------------------------------------
-// Vista del estudiante: solicitar constancia, ver historial y descargar.
+// Vista del estudiante: historial de sus solicitudes y descarga de las aprobadas.
+// Las constancias se solicitan desde Documentos.
 // ---------------------------------------------------------------------------
 function SolicitudesEstudiante() {
     const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
-    const [motivo, setMotivo] = useState("");
     const [cargando, setCargando] = useState(true);
-    const [enviando, setEnviando] = useState(false);
     const [descargandoId, setDescargandoId] = useState<number | null>(null);
     const [mensaje, setMensaje] = useState({ texto: "", tipo: "" });
 
@@ -87,24 +74,6 @@ function SolicitudesEstudiante() {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         cargar();
     }, [cargar]);
-
-    const tienePendiente = solicitudes.some((s) => s.estado === PENDIENTE);
-
-    const enviar = async (event: React.FormEvent) => {
-        event.preventDefault();
-        setEnviando(true);
-        setMensaje({ texto: "", tipo: "" });
-        try {
-            const nueva: Solicitud = await api.post("/solicitudes", { tipo: 0, motivo: motivo.trim() || null });
-            setSolicitudes((actuales) => [nueva, ...actuales]);
-            setMotivo("");
-            setMensaje({ texto: `Solicitud ${nueva.folio} enviada. Tu jefe de carrera la revisara.`, tipo: "exito" });
-        } catch (error) {
-            setMensaje({ texto: error instanceof Error ? error.message : "No se pudo enviar la solicitud.", tipo: "error" });
-        } finally {
-            setEnviando(false);
-        }
-    };
 
     const descargar = async (solicitud: Solicitud) => {
         setDescargandoId(solicitud.id);
@@ -131,8 +100,9 @@ function SolicitudesEstudiante() {
             <header className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 className="text-xl font-bold text-gray-800">Solicitudes</h2>
                 <p className="mt-2 text-gray-600">
-                    La constancia de inscripcion requiere la autorizacion de tu jefe de carrera.
-                    Una vez aprobada, puedes descargarla las veces que necesites. El kardex se descarga directamente en Documentos.
+                    Consulta el estado de tus solicitudes de constancia y la respuesta de tu jefe de carrera.
+                    Para solicitar una nueva, ve a{" "}
+                    <Link href="/dashboard/documentos" className="font-semibold text-blue-900 hover:text-orange-600">Documentos</Link>.
                 </p>
             </header>
 
@@ -144,44 +114,13 @@ function SolicitudesEstudiante() {
                 </p>
             )}
 
-            <form onSubmit={enviar} className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                <h3 className="mb-3 text-lg font-bold text-blue-900">Solicitar constancia de inscripcion</h3>
-                <label htmlFor="motivo" className="mb-1 block text-sm font-semibold text-gray-700">
-                    Motivo (opcional)
-                </label>
-                <textarea
-                    id="motivo"
-                    rows={2}
-                    maxLength={300}
-                    placeholder="Ej. Tramite de beca, seguro social, transporte..."
-                    className="w-full rounded border border-gray-300 bg-slate-50 p-2 text-sm text-gray-800 focus:border-orange-500 focus:outline-none"
-                    value={motivo}
-                    onChange={(e) => setMotivo(e.target.value)}
-                    disabled={enviando || tienePendiente}
-                />
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-gray-500">
-                        {tienePendiente
-                            ? "Ya tienes una solicitud en revision. Espera la respuesta de tu jefe de carrera."
-                            : "Solo los estudiantes activos pueden solicitarla."}
-                    </p>
-                    <button
-                        type="submit"
-                        disabled={enviando || tienePendiente || cargando}
-                        className="rounded bg-orange-500 px-4 py-2 text-sm font-bold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        {enviando ? "Enviando..." : "Enviar solicitud"}
-                    </button>
-                </div>
-            </form>
-
             <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                 <h3 className="mb-4 text-lg font-bold text-blue-900">Historial</h3>
                 {cargando ? (
                     <p className="py-6 text-center text-sm text-gray-500">Cargando...</p>
                 ) : solicitudes.length === 0 ? (
                     <p className="rounded border border-dashed border-gray-200 bg-slate-50 p-8 text-center text-sm text-gray-500">
-                        Aun no has realizado solicitudes.
+                        Aun no has realizado solicitudes. Puedes solicitar una constancia en Documentos.
                     </p>
                 ) : (
                     <div className="overflow-x-auto">
@@ -198,7 +137,10 @@ function SolicitudesEstudiante() {
                             <tbody>
                                 {solicitudes.map((s, index) => (
                                     <tr key={s.id} className={index % 2 === 0 ? "bg-slate-50" : "bg-white"}>
-                                        <td className="border-b border-gray-200 p-3 font-mono text-gray-700">{s.folio}</td>
+                                        <td className="border-b border-gray-200 p-3">
+                                            <span className="block font-mono text-gray-700">{s.folio}</span>
+                                            <span className="block text-xs text-gray-500">{nombreTipoConstancia(s.tipo)}</span>
+                                        </td>
                                         <td className="border-b border-gray-200 p-3 text-gray-600">
                                             {formatearFecha(s.fechaSolicitud)}
                                             {s.motivo && <span className="block text-xs text-gray-500">{s.motivo}</span>}
@@ -301,7 +243,7 @@ function RevisionSolicitudes({ esJefe }: { esJefe: boolean }) {
                 <h2 className="text-xl font-bold text-gray-800">Solicitudes de constancia</h2>
                 <p className="mt-2 text-gray-600">
                     {esJefe
-                        ? "Aprueba o rechaza las constancias de inscripcion de los alumnos de tu carrera."
+                        ? "Aprueba o rechaza las constancias de los alumnos de tu carrera."
                         : "Consulta las solicitudes de todas las carreras. La autorizacion corresponde al jefe de cada carrera."}
                 </p>
             </header>
@@ -350,7 +292,10 @@ function RevisionSolicitudes({ esJefe }: { esJefe: boolean }) {
                             <tbody>
                                 {filtradas.map((s, index) => (
                                     <tr key={s.id} className={`align-top ${index % 2 === 0 ? "bg-slate-50" : "bg-white"}`}>
-                                        <td className="border-b border-gray-200 p-3 font-mono text-gray-700">{s.folio}</td>
+                                        <td className="border-b border-gray-200 p-3">
+                                            <span className="block font-mono text-gray-700">{s.folio}</span>
+                                            <span className="block text-xs text-gray-500">{nombreTipoConstancia(s.tipo)}</span>
+                                        </td>
                                         <td className="border-b border-gray-200 p-3">
                                             <span className="font-mono text-xs text-gray-500">{s.estudianteNumeroControl ?? `ID ${s.estudianteId}`}</span>
                                             <span className="block font-medium text-gray-800">{s.estudianteNombre}</span>

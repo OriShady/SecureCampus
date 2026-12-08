@@ -19,6 +19,11 @@ namespace SecureCampus.API.Models
         [Range(1, 100, ErrorMessage = "La calificacion debe estar entre 1 y 100.")]
         public int Valor { get; set; }
 
+        // Fecha (UTC) en que se capturo o se corrigio por ultima vez.
+        // La asigna el servidor; las calificaciones anteriores a este campo
+        // toman la fecha de la migracion que lo agrego.
+        public DateTime? FechaActualizacion { get; set; }
+
         /// Identificador del estudiante evaluado.
         [Required(ErrorMessage = "El estudiante es obligatorio.")]
         public int EstudianteId { get; set; }

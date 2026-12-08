@@ -36,12 +36,13 @@ export default function Sidebar() {
                     </span>
                 </Link>
 
-                {/* Modulos exclusivos para Estudiantes (0) y Profesores (1) */}
-                {(rolUsuario === 0 || rolUsuario === 1) && (
+                {/* Captura de calificaciones, exclusiva para Profesores (1).
+                    El estudiante consulta su historial en Inicio y en Perfil. */}
+                {rolUsuario === 1 && (
                     <Link href="/dashboard/calificaciones" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
                         <div className="min-w-[2rem] flex justify-center"><BookOpen size={20} /></div>
                         <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            {rolUsuario === 0 ? "Historial Academico" : "Calificaciones"}
+                            Calificaciones
                         </span>
                     </Link>
                 )}

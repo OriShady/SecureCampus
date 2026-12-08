@@ -6,12 +6,15 @@ using SecureCampus.API.Models;
 
 namespace SecureCampus.API.Services
 {
-    // Servicio encargado de generar constancias de inscripcion en PDF.
-    // Solo se genera a partir de una solicitud autorizada por el jefe de carrera.
+    // Servicio encargado de generar constancias en PDF: de inscripcion o de
+    // estudios con promedio. Solo se generan a partir de una solicitud
+    // autorizada por el jefe de carrera.
     public class ConstanciaPdfService
     {
         public byte[] GenerarConstancia(ConstanciaDTO datos)
         {
+            bool conPromedio = datos.Tipo == TipoSolicitud.ConstanciaEstudiosConPromedio;
+
             var documento = Document.Create(contenedor =>
             {
                 contenedor.Page(pagina =>
@@ -36,7 +39,7 @@ namespace SecureCampus.API.Services
 
                             columna.Item()
                                 .AlignCenter()
-                                .Text("CONSTANCIA DE INSCRIPCION")
+                                .Text(conPromedio ? "CONSTANCIA DE ESTUDIOS CON PROMEDIO" : "CONSTANCIA DE INSCRIPCION")
                                 .FontSize(16)
                                 .Bold();
 
@@ -51,6 +54,14 @@ namespace SecureCampus.API.Services
                                 )
                                 .FontSize(12)
                                 .LineHeight(1.5f);
+
+                            if (conPromedio)
+                            {
+                                columna.Item()
+                                    .Text(DatosAcademicos(datos))
+                                    .FontSize(12)
+                                    .LineHeight(1.5f);
+                            }
 
                             columna.Item()
                                 .Text(
@@ -81,6 +92,22 @@ namespace SecureCampus.API.Services
 
             // Genera el archivo PDF.
             return documento.GeneratePdf();
+        }
+
+        // Parrafo con los datos academicos registrados al aprobar la solicitud.
+        private static string DatosAcademicos(ConstanciaDTO datos)
+        {
+            string creditos = datos.CreditosPlan is int plan && plan > 0
+                ? $"{datos.CreditosAcumulados} de los {plan} creditos de su plan de estudios " +
+                  $"({Math.Min(100, Math.Round(datos.CreditosAcumulados * 100m / plan, 0))} % de avance)"
+                : $"{datos.CreditosAcumulados} creditos";
+
+            string promedio = datos.PromedioGeneral.HasValue
+                ? $"con un promedio general de {datos.PromedioGeneral.Value:0.##} en escala de 0 a 100"
+                : "sin materias concluidas para calcular un promedio general";
+
+            return $"A la fecha de expedicion ha aprobado {datos.MateriasAprobadas} materia(s), " +
+                   $"con {creditos}, {promedio}.";
         }
     }
 }

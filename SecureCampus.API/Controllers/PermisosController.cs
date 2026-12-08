@@ -41,7 +41,7 @@ namespace SecureCampus.API.Controllers
             new("Documentos", "Consultar y descargar documentos", Propio, null, Todos, null),
             new("Documentos", "Descargar kardex", Propio, null, null, null),
 
-            new("Solicitudes", "Solicitar constancia de inscripcion", Propio, null, null, null),
+            new("Solicitudes", "Solicitar constancias (inscripcion o estudios con promedio)", Propio, null, null, null),
             new("Solicitudes", "Consultar solicitudes", Propio, null, Consulta, SuCarrera),
             new("Solicitudes", "Aprobar o rechazar solicitudes", null, null, null, SuCarrera),
             new("Solicitudes", "Descargar constancia aprobada", Propio, null, null, null),

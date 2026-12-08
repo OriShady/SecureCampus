@@ -208,6 +208,9 @@ INSERT INTO "Calificaciones" ("EstudianteId", "CursoId", "NumeroParcial", "Valor
     (8, 9, 1, 85),
     (8, 10, 1, 95), (8, 10, 2, 97);
 
+-- Las calificaciones del script toman la fecha de la carga.
+UPDATE "Calificaciones" SET "FechaActualizacion" = strftime('%Y-%m-%d %H:%M:%f', 'now');
+
 -- Dia: 1 = lunes ... 5 = viernes. Hora: inicio del bloque de una hora.
 INSERT INTO "BloquesHorario" ("EstudianteId", "Dia", "Hora", "CursoId") VALUES
     (8, 1, 8, 1), (8, 3, 8, 1), (8, 5, 8, 1), (8, 2, 8, 6), (8, 4, 8, 6),

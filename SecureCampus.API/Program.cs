@@ -54,6 +54,7 @@ builder.Services.AddScoped<AuditoriaService>();
 builder.Services.AddScoped<IdentificadorService>();
 builder.Services.AddScoped<RegistroUsuarioService>();
 builder.Services.AddScoped<CuentaService>();
+builder.Services.AddScoped<HistorialAcademicoService>();
 
 
 // Obtener la configuracion JWT.

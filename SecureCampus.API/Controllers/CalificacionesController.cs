@@ -100,6 +100,7 @@ namespace SecureCampus.API.Controllers
             }
 
             // Guarda la calificacion parcial junto con su registro de auditoria.
+            calificacion.FechaActualizacion = DateTime.UtcNow;
             _context.Calificaciones.Add(calificacion);
 
             _auditoria.Registrar(
@@ -157,6 +158,7 @@ namespace SecureCampus.API.Controllers
             // Actualiza solamente el valor y conserva el anterior en la bitacora.
             int valorAnterior = calificacion.Valor;
             calificacion.Valor = nuevoValor;
+            calificacion.FechaActualizacion = DateTime.UtcNow;
 
             _auditoria.Registrar(
                 CategoriaLog.Calificacion,

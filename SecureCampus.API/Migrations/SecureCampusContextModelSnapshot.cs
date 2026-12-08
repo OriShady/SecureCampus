@@ -57,6 +57,9 @@ namespace SecureCampus.API.Migrations
                     b.Property<int>("EstudianteId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("FechaActualizacion")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("NumeroParcial")
                         .HasColumnType("INTEGER");
 
@@ -392,6 +395,12 @@ namespace SecureCampus.API.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CreditosAcumulados")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CreditosPlan")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Estado")
                         .HasColumnType("INTEGER");
 
@@ -404,8 +413,14 @@ namespace SecureCampus.API.Migrations
                     b.Property<DateTime>("FechaSolicitud")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("MateriasAprobadas")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Motivo")
                         .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("PromedioGeneral")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("RevisadoPorId")

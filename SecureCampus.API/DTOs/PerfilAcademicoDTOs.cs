@@ -31,6 +31,9 @@ namespace SecureCampus.API.DTOs
 
         public int MateriasAprobadas { get; set; }
 
+        // Ultima captura o correccion de sus calificaciones (null si no tiene).
+        public DateTime? UltimaActualizacion { get; set; }
+
         public List<MateriaHistorialDTO> Historial { get; set; } = new();
     }
 

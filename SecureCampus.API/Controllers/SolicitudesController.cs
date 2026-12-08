@@ -23,13 +23,16 @@ namespace SecureCampus.API.Controllers
     {
         private readonly SecureCampusContext _context;
         private readonly AuditoriaService _auditoria;
+        private readonly HistorialAcademicoService _historial;
 
         public SolicitudesController(
             SecureCampusContext context,
-            AuditoriaService auditoria)
+            AuditoriaService auditoria,
+            HistorialAcademicoService historial)
         {
             _context = context;
             _auditoria = auditoria;
+            _historial = historial;
         }
 
         // Folio visible para el alumno y en el PDF.
@@ -54,7 +57,7 @@ namespace SecureCampus.API.Controllers
 
             if (perfil.EstadoAcademico != EstadoAcademico.Activo)
             {
-                return Prohibido("Solo los estudiantes activos pueden solicitar una constancia de inscripcion.");
+                return Prohibido("Solo los estudiantes activos pueden solicitar una constancia.");
             }
 
             // Evita solicitudes duplicadas mientras una sigue en revision.
@@ -65,7 +68,7 @@ namespace SecureCampus.API.Controllers
 
             if (pendiente)
             {
-                return Conflict(new { mensaje = "Ya tienes una solicitud pendiente de revision." });
+                return Conflict(new { mensaje = $"Ya tienes una solicitud de {TiposSolicitud.Nombre(datos.Tipo)} pendiente de revision." });
             }
 
             var solicitud = new Solicitud
@@ -84,7 +87,7 @@ namespace SecureCampus.API.Controllers
             await _auditoria.RegistrarYGuardarAsync(
                 CategoriaLog.Solicitud,
                 "SolicitudCreada",
-                $"Solicitud {Folio(solicitud.Id)} de constancia de inscripcion.",
+                $"Solicitud {Folio(solicitud.Id)} de {TiposSolicitud.Nombre(solicitud.Tipo)}.",
                 usuarioAfectadoId: estudianteId);
 
             return StatusCode(201, (await ConsultarAsync(_context.Solicitudes.Where(s => s.Id == solicitud.Id))).Single());
@@ -140,7 +143,7 @@ namespace SecureCampus.API.Controllers
             var (solicitud, error) = await ObtenerParaRevisionAsync(id);
             if (error != null) return error;
 
-            // No se autoriza una constancia de inscripcion a quien ya no esta activo.
+            // No se autoriza una constancia a quien ya no esta activo.
             bool activo = await _context.PerfilesEstudiantes.AnyAsync(p =>
                 p.UsuarioId == solicitud!.EstudianteId &&
                 p.EstadoAcademico == EstadoAcademico.Activo);
@@ -153,7 +156,20 @@ namespace SecureCampus.API.Controllers
                 });
             }
 
-            solicitud!.Estado = EstadoSolicitud.Aprobada;
+            // La constancia con promedio conserva los datos del momento de la aprobacion.
+            if (solicitud!.Tipo == TipoSolicitud.ConstanciaEstudiosConPromedio)
+            {
+                var resumen = await _historial.CalcularAsync(solicitud.EstudianteId);
+                solicitud.PromedioGeneral = resumen.PromedioGeneral;
+                solicitud.CreditosAcumulados = resumen.CreditosAcumulados;
+                solicitud.MateriasAprobadas = resumen.MateriasAprobadas;
+                solicitud.CreditosPlan = await _context.Carreras
+                    .Where(c => c.Id == solicitud.CarreraId)
+                    .Select(c => c.CreditosPlan)
+                    .FirstOrDefaultAsync();
+            }
+
+            solicitud.Estado = EstadoSolicitud.Aprobada;
             solicitud.RevisadoPorId = UsuarioActualId;
             solicitud.FechaRevision = DateTime.UtcNow;
             solicitud.Comentario = string.IsNullOrWhiteSpace(datos?.Comentario) ? null : datos!.Comentario!.Trim();
@@ -222,8 +238,7 @@ namespace SecureCampus.API.Controllers
                 return Prohibido("Solo puedes descargar tus propias constancias.");
             }
 
-            if (solicitud.Tipo != TipoSolicitud.ConstanciaInscripcion ||
-                solicitud.Estado != EstadoSolicitud.Aprobada)
+            if (solicitud.Estado != EstadoSolicitud.Aprobada)
             {
                 return Prohibido("La constancia solo se descarga cuando tu jefe de carrera aprueba la solicitud.");
             }
@@ -232,10 +247,10 @@ namespace SecureCampus.API.Controllers
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.UsuarioId == solicitud.EstudianteId);
 
-            // Una constancia de inscripcion no puede emitirse si el alumno ya no esta inscrito.
+            // Una constancia no puede emitirse si el alumno ya no esta inscrito.
             if (perfil == null || perfil.EstadoAcademico != EstadoAcademico.Activo)
             {
-                return Prohibido("Solo los estudiantes activos pueden descargar la constancia de inscripcion.");
+                return Prohibido("Solo los estudiantes activos pueden descargar constancias.");
             }
 
             var estudiante = await _context.Usuarios
@@ -250,6 +265,11 @@ namespace SecureCampus.API.Controllers
 
             var datos = new ConstanciaDTO
             {
+                Tipo = solicitud.Tipo,
+                PromedioGeneral = solicitud.PromedioGeneral,
+                CreditosAcumulados = solicitud.CreditosAcumulados ?? 0,
+                CreditosPlan = solicitud.CreditosPlan,
+                MateriasAprobadas = solicitud.MateriasAprobadas ?? 0,
                 NombreEstudiante =
                     $"{estudiante.Nombre} {estudiante.ApellidoPaterno} {estudiante.ApellidoMaterno}".Trim(),
                 NumeroControl = estudiante.NumeroControl ?? perfil.NumeroControl,
@@ -267,7 +287,7 @@ namespace SecureCampus.API.Controllers
             await _auditoria.RegistrarYGuardarAsync(
                 CategoriaLog.Documento,
                 "ConstanciaDescargada",
-                $"El estudiante descargo la constancia de inscripcion {Folio(solicitud.Id)}.",
+                $"El estudiante descargo la {TiposSolicitud.Nombre(solicitud.Tipo)} {Folio(solicitud.Id)}.",
                 usuarioAfectadoId: solicitud.EstudianteId);
 
             return File(pdf, "application/pdf", $"Constancia_{datos.NumeroControl}_{Folio(solicitud.Id)}.pdf");
