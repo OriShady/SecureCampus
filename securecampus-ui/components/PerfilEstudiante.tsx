@@ -11,6 +11,8 @@ interface MateriaHistorial {
     profesor: string;
     creditos: number | null;
     calificacionFinal: number | null;
+    // Semestre en que la curso (el actual si esta en curso).
+    semestre: number;
     estado: number;
 }
 
@@ -159,7 +161,13 @@ export default function PerfilEstudiante() {
                         <tbody>
                             {perfil.historial.map((m) => (
                                 <tr key={m.cursoId} className="border-b border-gray-100 last:border-0">
-                                    <td className="px-5 py-3.5 text-gray-900">{m.materia}</td>
+                                    <td className="px-5 py-3.5">
+                                        <span className="block text-gray-900">{m.materia}</span>
+                                        <span className="block text-xs text-gray-500">
+                                            {m.clave && <span className="font-mono">{m.clave} · </span>}
+                                            {m.semestre > 0 ? `${m.semestre}.º semestre` : "Semestre sin registrar"}
+                                        </span>
+                                    </td>
                                     <td className="px-3 py-3.5 text-gray-700">{m.profesor}</td>
                                     <td className={`px-3 py-3.5 text-right font-mono text-base font-semibold ${
                                         m.calificacionFinal === null ? "text-gray-400"

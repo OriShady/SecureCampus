@@ -37,6 +37,7 @@ namespace SecureCampus.API.Services
                 .Where(i => i.EstudianteId == estudianteId)
                 .Select(i => new
                 {
+                    i.Semestre,
                     i.Curso!.Id,
                     i.Curso.Clave,
                     i.Curso.Nombre,
@@ -80,10 +81,13 @@ namespace SecureCampus.API.Services
                         Profesor = m.Profesor.Trim(),
                         Creditos = m.Creditos,
                         CalificacionFinal = final,
+                        Semestre = m.Semestre,
                         Estado = estado
                     };
                 })
-                .OrderBy(m => m.Materia, OrdenAlfabetico)
+                // Primero el semestre en curso y despues los anteriores.
+                .OrderByDescending(m => m.Semestre)
+                .ThenBy(m => m.Materia, OrdenAlfabetico)
                 .ToList();
 
             var finales = historial

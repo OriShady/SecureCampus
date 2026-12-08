@@ -223,7 +223,7 @@ export default function InicioEstudiante() {
                         </div>
 
                         <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-                            <table className="w-full min-w-[720px] border-collapse text-sm">
+                            <table className="w-full min-w-[720px] table-fixed border-collapse text-sm">
                                 <thead>
                                     <tr className="border-b border-gray-200 bg-slate-50 text-left text-xs font-semibold text-gray-600">
                                         <th className="w-24 px-4 py-3">Hora</th>

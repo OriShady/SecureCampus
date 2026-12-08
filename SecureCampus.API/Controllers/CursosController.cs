@@ -48,8 +48,9 @@ namespace SecureCampus.API.Controllers
             }
             else if (EsRol(RolUsuario.Estudiante))
             {
+                // Solo las materias que cursa este semestre; las anteriores estan en su historial.
                 consulta = consulta.Where(c =>
-                    _context.Inscripciones.Any(i => i.CursoId == c.Id && i.EstudianteId == usuarioId));
+                    _context.Inscripciones.Vigentes(_context).Any(i => i.CursoId == c.Id && i.EstudianteId == usuarioId));
             }
 
             return await ProyectarAsync(consulta);
@@ -252,7 +253,7 @@ namespace SecureCampus.API.Controllers
                     CarreraId = c.CarreraId,
                     Carrera = _context.Carreras.Where(r => r.Id == c.CarreraId).Select(r => r.Nombre).FirstOrDefault() ?? string.Empty,
                     CarreraClave = _context.Carreras.Where(r => r.Id == c.CarreraId).Select(r => r.Clave).FirstOrDefault(),
-                    Inscritos = _context.Inscripciones.Count(i => i.CursoId == c.Id)
+                    Inscritos = _context.Inscripciones.Vigentes(_context).Count(i => i.CursoId == c.Id)
                 })
                 .ToListAsync();
 

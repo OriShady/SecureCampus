@@ -65,7 +65,7 @@ namespace SecureCampus.API.Controllers
             from u in _context.Usuarios
             join p in _context.PerfilesEstudiantes on u.Id equals p.UsuarioId
             where u.Id == inscripcion.EstudianteId && u.Rol == RolUsuario.Estudiante
-            select new { u.Activo, p.CarreraId, p.EstadoAcademico })
+            select new { u.Activo, p.CarreraId, p.EstadoAcademico, p.SemestreActual })
             .FirstOrDefaultAsync();
 
         if (alumno == null)
@@ -101,7 +101,8 @@ namespace SecureCampus.API.Controllers
         await using var transaccion =
             await _context.Database.BeginTransactionAsync();
 
-        // Registrar la inscripcion.
+        // Registrar la inscripcion en el semestre que cursa el alumno.
+        inscripcion.Semestre = alumno.SemestreActual;
         _context.Inscripciones.Add(inscripcion);
         await _context.SaveChangesAsync();
 
@@ -154,8 +155,10 @@ namespace SecureCampus.API.Controllers
                 }
             }
 
+            // Solo los alumnos que la cursan este semestre; los anteriores son historial.
             return await _context.Inscripciones
                 .Where(i => i.CursoId == cursoId)
+                .Vigentes(_context)
                 .OrderBy(i => i.Estudiante!.NumeroControl)
                 .Select(i => new InscripcionListaDTO
                 {
@@ -194,6 +197,7 @@ namespace SecureCampus.API.Controllers
 
             return await _context.Inscripciones
                 .Where(i => i.CursoId == cursoId)
+                .Vigentes(_context)
                 .OrderBy(i => i.Estudiante!.ApellidoPaterno)
                 .ThenBy(i => i.Estudiante!.ApellidoMaterno)
                 .ThenBy(i => i.Estudiante!.Nombre)

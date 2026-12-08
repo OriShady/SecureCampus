@@ -35,7 +35,7 @@ namespace SecureCampus.API.Controllers
             var bloques = await _context.BloquesHorario
                 .AsNoTracking()
                 .Where(b => b.EstudianteId == estudianteId &&
-                    _context.Inscripciones.Any(i => i.EstudianteId == estudianteId && i.CursoId == b.CursoId))
+                    _context.Inscripciones.Vigentes(_context).Any(i => i.EstudianteId == estudianteId && i.CursoId == b.CursoId))
                 .OrderBy(b => b.Dia).ThenBy(b => b.Hora)
                 .Select(b => new BloqueHorarioDTO { Dia = b.Dia, Hora = b.Hora, CursoId = b.CursoId })
                 .ToListAsync();
@@ -74,7 +74,7 @@ namespace SecureCampus.API.Controllers
                 return Ok(new { mensaje = "Bloque liberado." });
             }
 
-            bool inscrito = await _context.Inscripciones.AnyAsync(i =>
+            bool inscrito = await _context.Inscripciones.Vigentes(_context).AnyAsync(i =>
                 i.EstudianteId == estudianteId && i.CursoId == datos.CursoId);
 
             if (!inscrito)

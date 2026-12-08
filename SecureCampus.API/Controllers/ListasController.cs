@@ -62,7 +62,7 @@ namespace SecureCampus.API.Controllers
             }
 
             var alumnos = await (
-                from i in _context.Inscripciones
+                from i in _context.Inscripciones.Vigentes(_context)
                 join u in _context.Usuarios on i.EstudianteId equals u.Id
                 where i.CursoId == cursoId
                 select new

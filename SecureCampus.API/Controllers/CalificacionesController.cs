@@ -86,8 +86,9 @@ namespace SecureCampus.API.Controllers
                 });
             }
             
-            // Comprueba que el estudiante este inscrito en el curso.
-            bool estaInscrito = await _context.Inscripciones.AnyAsync(i =>
+            // Comprueba que el estudiante curse la materia este semestre;
+            // las de semestres anteriores ya estan cerradas.
+            bool estaInscrito = await _context.Inscripciones.Vigentes(_context).AnyAsync(i =>
                 i.EstudianteId == calificacion.EstudianteId &&
                 i.CursoId == calificacion.CursoId);
 
@@ -95,7 +96,7 @@ namespace SecureCampus.API.Controllers
             {
                 return BadRequest(new
                 {
-                    mensaje = "El estudiante no esta inscrito en este curso."
+                    mensaje = "El estudiante no esta cursando esta materia en el semestre actual."
                 });
             }
 
@@ -144,6 +145,19 @@ namespace SecureCampus.API.Controllers
             if (!esTitular)
             {
                 return Prohibido("Solo puedes corregir calificaciones de tus propios grupos.");
+            }
+
+            // Las calificaciones de semestres anteriores ya estan cerradas.
+            bool vigente = await _context.Inscripciones.Vigentes(_context).AnyAsync(i =>
+                i.EstudianteId == calificacion.EstudianteId &&
+                i.CursoId == calificacion.CursoId);
+
+            if (!vigente)
+            {
+                return Conflict(new
+                {
+                    mensaje = "La calificacion pertenece a un semestre cerrado; ya no se puede corregir."
+                });
             }
 
             // Valida que la nueva calificacion este entre 1 y 100.

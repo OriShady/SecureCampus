@@ -195,6 +195,9 @@ namespace SecureCampus.API.Migrations
                     b.Property<int>("EstudianteId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Semestre")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CursoId");

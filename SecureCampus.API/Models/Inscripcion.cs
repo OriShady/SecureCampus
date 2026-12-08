@@ -22,5 +22,10 @@ namespace SecureCampus.API.Models
 
         /// Propiedad de navegacion hacia la entidad Curso.
         public Curso? Curso { get; set; }
+
+        // Semestre que cursaba el alumno cuando se inscribio. Lo asigna el
+        // servidor. Si coincide con su semestre actual la materia esta en curso;
+        // si no, forma parte de su historial.
+        public int Semestre { get; set; }
     }
 }

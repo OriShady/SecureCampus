@@ -234,7 +234,8 @@ namespace SecureCampus.API.Controllers
             var inscripciones = await _context.Inscripciones
                 .Include(i => i.Curso)
                 .Where(i => i.EstudianteId == estudianteId)
-                .OrderBy(i => i.Curso!.Nombre)
+                .OrderBy(i => i.Semestre)
+                .ThenBy(i => i.Curso!.Nombre)
                 .ToListAsync();
 
             

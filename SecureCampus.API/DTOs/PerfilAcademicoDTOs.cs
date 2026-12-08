@@ -48,6 +48,9 @@ namespace SecureCampus.API.DTOs
         // Solo cuando estan capturados todos los parciales.
         public int? CalificacionFinal { get; set; }
 
+        // Semestre en que la curso (el actual si esta en curso).
+        public int Semestre { get; set; }
+
         public EstadoMateria Estado { get; set; }
     }
 
