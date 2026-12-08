@@ -6,6 +6,8 @@ import { api } from "../services/api";
 interface Curso {
     id: number;
     nombre: string;
+    clave: string | null;
+    creditos: number | null;
     cantidadParciales: number;
     profesorId: number;
     profesorNumeroControl: string | null;
@@ -27,6 +29,8 @@ interface Profesor {
 interface Edicion {
     id: number;
     nombre: string;
+    clave: string;
+    creditos: string;
     profesorId: string;
     cantidadParciales: string;
 }
@@ -39,6 +43,8 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
     const [cursos, setCursos] = useState<Curso[]>([]);
     const [profesores, setProfesores] = useState<Profesor[]>([]);
     const [nombre, setNombre] = useState("");
+    const [clave, setClave] = useState("");
+    const [creditos, setCreditos] = useState("");
     const [profesorId, setProfesorId] = useState("");
     const [parciales, setParciales] = useState("3");
     const [edicion, setEdicion] = useState<Edicion | null>(null);
@@ -79,11 +85,15 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
         try {
             const nuevo: Curso = await api.post("/cursos", {
                 nombre,
+                clave,
+                creditos: Number(creditos),
                 profesorId: Number(profesorId),
                 cantidadParciales: Number(parciales),
             });
             setCursos((actuales) => [...actuales, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)));
             setNombre("");
+            setClave("");
+            setCreditos("");
             setProfesorId("");
             setParciales("3");
             setMensaje({ texto: `Materia "${nuevo.nombre}" creada.`, tipo: "exito" });
@@ -101,6 +111,8 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
         try {
             const actualizado: Curso = await api.put(`/cursos/${edicion.id}`, {
                 nombre: edicion.nombre,
+                clave: edicion.clave,
+                creditos: Number(edicion.creditos),
                 profesorId: Number(edicion.profesorId),
                 cantidadParciales: Number(edicion.cantidadParciales),
             });
@@ -130,7 +142,7 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
 
     const termino = busqueda.trim().toLocaleLowerCase("es");
     const filtrados = cursos.filter((c) =>
-        `${c.nombre} ${c.profesor} ${c.profesorNumeroControl ?? ""} ${c.carreraClave ?? ""}`.toLocaleLowerCase("es").includes(termino)
+        `${c.clave ?? ""} ${c.nombre} ${c.profesor} ${c.profesorNumeroControl ?? ""} ${c.carreraClave ?? ""}`.toLocaleLowerCase("es").includes(termino)
     );
 
     return (
@@ -152,6 +164,35 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
                                     onChange={(e) => setNombre(e.target.value)}
                                     required
                                 />
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label htmlFor="curso-clave" className="mb-1 block text-xs font-semibold text-blue-100">Clave</label>
+                                    <input
+                                        id="curso-clave"
+                                        type="text"
+                                        maxLength={20}
+                                        placeholder="Ej. ISC-601"
+                                        className="w-full rounded border border-blue-300/30 bg-white/5 p-2 font-mono text-sm uppercase text-white placeholder:normal-case focus:border-orange-500 focus:outline-none"
+                                        value={clave}
+                                        onChange={(e) => setClave(e.target.value)}
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label htmlFor="curso-creditos" className="mb-1 block text-xs font-semibold text-blue-100">Creditos</label>
+                                    <input
+                                        id="curso-creditos"
+                                        type="number"
+                                        min={1}
+                                        max={20}
+                                        placeholder="Ej. 5"
+                                        className="w-full rounded border border-blue-300/30 bg-white/5 p-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                                        value={creditos}
+                                        onChange={(e) => setCreditos(e.target.value)}
+                                        required
+                                    />
+                                </div>
                             </div>
                             <div>
                                 <label htmlFor="curso-profesor" className="mb-1 block text-xs font-semibold text-blue-100">Profesor</label>
@@ -194,7 +235,7 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
                     <input
                         type="search"
                         aria-label="Buscar materia"
-                        placeholder="Materia, profesor o carrera..."
+                        placeholder="Clave, materia, profesor o carrera..."
                         className="rounded border border-gray-300 px-3 py-1.5 text-sm"
                         value={busqueda}
                         onChange={(e) => setBusqueda(e.target.value)}
@@ -211,9 +252,11 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
                     <table className="w-full border-collapse text-left text-sm">
                         <thead>
                             <tr className="bg-slate-100 text-blue-900">
+                                <th className="p-3 font-semibold">Clave</th>
                                 <th className="p-3 font-semibold">Materia</th>
                                 {!esJefe && <th className="p-3 font-semibold">Carrera</th>}
                                 <th className="p-3 font-semibold">Profesor</th>
+                                <th className="p-3 text-center font-semibold">Creditos</th>
                                 <th className="p-3 text-center font-semibold">Parciales</th>
                                 <th className="p-3 text-center font-semibold">Inscritos</th>
                                 {esJefe && <th className="p-3 text-right font-semibold">Acciones</th>}
@@ -222,6 +265,11 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
                         <tbody>
                             {filtrados.map((curso) => edicion?.id === curso.id ? (
                                 <tr key={curso.id} className="border-b border-gray-100 bg-orange-50/40 align-top">
+                                    <td className="p-2">
+                                        <input aria-label="Clave de la materia" className={`${campo} w-28 font-mono uppercase`} maxLength={20}
+                                            placeholder="ISC-601"
+                                            value={edicion.clave} onChange={(e) => setEdicion({ ...edicion, clave: e.target.value })} />
+                                    </td>
                                     <td className="p-2">
                                         <input aria-label="Nombre de la materia" className={campo} maxLength={100}
                                             value={edicion.nombre} onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })} />
@@ -233,6 +281,10 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
                                                 .filter((p) => p.activo || p.id === curso.profesorId)
                                                 .map((p) => <option key={p.id} value={p.id}>{etiquetaProfesor(p)}</option>)}
                                         </select>
+                                    </td>
+                                    <td className="p-2">
+                                        <input aria-label="Creditos" type="number" min={1} max={20} className={`${campo} w-20`}
+                                            value={edicion.creditos} onChange={(e) => setEdicion({ ...edicion, creditos: e.target.value })} />
                                     </td>
                                     <td className="p-2">
                                         <input aria-label="Parciales" type="number" min={1} max={10} className={`${campo} w-20`}
@@ -250,12 +302,16 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
                                 </tr>
                             ) : (
                                 <tr key={curso.id} className="border-b border-gray-100 hover:bg-slate-50">
+                                    <td className="whitespace-nowrap p-3 font-mono text-xs text-gray-700">
+                                        {curso.clave ?? <span className="font-sans text-orange-600" title="Edita la materia para capturar su clave">Sin clave</span>}
+                                    </td>
                                     <td className="p-3 font-bold text-gray-800">{curso.nombre}</td>
                                     {!esJefe && <td className="p-3 text-gray-600">{curso.carreraClave ?? curso.carrera}</td>}
                                     <td className="p-3 text-gray-700">
                                         <span className="font-mono text-xs text-gray-500">{curso.profesorNumeroControl}</span>
                                         <span className="block">{curso.profesor}</span>
                                     </td>
+                                    <td className="p-3 text-center text-gray-600">{curso.creditos ?? "—"}</td>
                                     <td className="p-3 text-center text-gray-600">{curso.cantidadParciales}</td>
                                     <td className="p-3 text-center text-gray-600">{curso.inscritos}</td>
                                     {esJefe && (
@@ -265,6 +321,8 @@ export default function CursosManager({ esJefe }: { esJefe: boolean }) {
                                                     onClick={() => setEdicion({
                                                         id: curso.id,
                                                         nombre: curso.nombre,
+                                                        clave: curso.clave ?? "",
+                                                        creditos: curso.creditos?.toString() ?? "",
                                                         profesorId: String(curso.profesorId),
                                                         cantidadParciales: String(curso.cantidadParciales),
                                                     })}

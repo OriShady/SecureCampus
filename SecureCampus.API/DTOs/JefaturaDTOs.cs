@@ -8,6 +8,8 @@ namespace SecureCampus.API.DTOs
     {
         public int Id { get; set; }
         public string Nombre { get; set; } = string.Empty;
+        public string? Clave { get; set; }
+        public int? Creditos { get; set; }
         public int CantidadParciales { get; set; }
         public int ProfesorId { get; set; }
         public string? ProfesorNumeroControl { get; set; }
@@ -25,6 +27,14 @@ namespace SecureCampus.API.DTOs
         [Required(ErrorMessage = "El nombre de la materia es obligatorio.")]
         [StringLength(100, ErrorMessage = "El nombre no puede exceder los 100 caracteres.")]
         public string Nombre { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "La clave de la materia es obligatoria.")]
+        [StringLength(20, MinimumLength = 2, ErrorMessage = "La clave debe tener entre 2 y 20 caracteres.")]
+        [RegularExpression(@"^\s*[A-Za-z0-9]+(-[A-Za-z0-9]+)*\s*$", ErrorMessage = "La clave solo admite letras, numeros y guiones (ej. ISC-601).")]
+        public string Clave { get; set; } = string.Empty;
+
+        [Range(1, 20, ErrorMessage = "Los creditos deben estar entre 1 y 20.")]
+        public int Creditos { get; set; }
 
         [Range(1, 10, ErrorMessage = "La cantidad de parciales debe estar entre 1 y 10.")]
         public int CantidadParciales { get; set; } = 3;

@@ -46,6 +46,7 @@ namespace SecureCampus.API.Controllers
             new("Solicitudes", "Descargar constancia aprobada", Propio, null, null, null),
 
             new("Profesor y grupos", "Consultar materias", "Inscritas", "Asignadas", Consulta, SuCarrera),
+            new("Profesor y grupos", "Armar su horario de clases", Propio, null, null, null),
             new("Profesor y grupos", "Crear, editar y eliminar materias", null, null, null, SuCarrera),
             new("Profesor y grupos", "Inscribir y quitar alumnos de una materia", null, null, null, SuCarrera),
             new("Profesor y grupos", "Consultar alumnos de un grupo", null, SusGrupos, Consulta, SuCarrera),

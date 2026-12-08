@@ -261,8 +261,10 @@ namespace SecureCampus.API.Controllers
         await using var transaccion =
             await _context.Database.BeginTransactionAsync();
 
-        // Eliminar la inscripcion.
+        // Eliminar la inscripcion y la materia del horario del alumno.
         _context.Inscripciones.Remove(inscripcion);
+        _context.BloquesHorario.RemoveRange(
+            _context.BloquesHorario.Where(b => b.EstudianteId == estudianteId && b.CursoId == cursoId));
 
         // Registrar la actividad de cancelacion.
         _auditoria.Registrar(

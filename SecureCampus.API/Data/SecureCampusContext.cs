@@ -53,6 +53,9 @@ namespace SecureCampus.API.Data
         // Solicitudes de recuperacion de acceso.
         public DbSet<RecuperacionAcceso> RecuperacionesAcceso { get; set; }
 
+        // Horario que arma cada estudiante.
+        public DbSet<BloqueHorario> BloquesHorario { get; set; }
+
         
         // Configura las restricciones de las tablas.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -128,6 +131,23 @@ namespace SecureCampus.API.Data
 
             modelBuilder.Entity<RecuperacionAcceso>()
                 .HasIndex(r => new { r.Estado, r.UsuarioId });
+
+            // Un solo bloque por estudiante, dia y hora.
+            modelBuilder.Entity<BloqueHorario>()
+                .HasIndex(b => new { b.EstudianteId, b.Dia, b.Hora })
+                .IsUnique();
+
+            modelBuilder.Entity<BloqueHorario>()
+                .HasOne(b => b.Curso)
+                .WithMany()
+                .HasForeignKey(b => b.CursoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<BloqueHorario>()
+                .HasOne(b => b.Estudiante)
+                .WithMany()
+                .HasForeignKey(b => b.EstudianteId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Agiliza las consultas de auditoria por fecha y por actor.
             modelBuilder.Entity<LogActividad>()

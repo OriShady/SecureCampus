@@ -6,6 +6,7 @@ BEGIN IMMEDIATE;
 DELETE FROM "LogsActividad";
 DELETE FROM "Solicitudes";
 DELETE FROM "RecuperacionesAcceso";
+DELETE FROM "BloquesHorario";
 DELETE FROM "Calificaciones";
 DELETE FROM "Inscripciones";
 DELETE FROM "Documentos";
@@ -160,12 +161,12 @@ VALUES
 
 -- El modelo actual no tiene campos de grupo ni horario; se incluyen en Nombre.
 -- Cada materia pertenece a una carrera; un profesor puede dar clase en varias.
-INSERT INTO "Cursos" ("Id", "Nombre", "CantidadParciales", "ProfesorId", "CarreraId") VALUES
-    (1, 'Programacion I - SIS-A - Lun/Mie 08:00', 3, 5, 1),
-    (2, 'Fisica - IND-A - Mar/Jue 10:00', 3, 5, 2),
-    (3, 'Matematicas I - SIS-B - Lun/Mie 12:00', 3, 6, 1),
-    (4, 'Matematicas I - SIS-C - Mar/Jue 08:00', 3, 6, 1),
-    (5, 'Quimica General - QUI-A - Lun/Mie 09:00', 3, 7, 3);
+INSERT INTO "Cursos" ("Id", "Nombre", "Clave", "Creditos", "CantidadParciales", "ProfesorId", "CarreraId") VALUES
+    (1, 'Programacion I - SIS-A - Lun/Mie 08:00', 'ISC-101', 5, 3, 5, 1),
+    (2, 'Fisica - IND-A - Mar/Jue 10:00', 'IND-102', 5, 3, 5, 2),
+    (3, 'Matematicas I - SIS-B - Lun/Mie 12:00', 'MAT-101', 5, 3, 6, 1),
+    (4, 'Matematicas I - SIS-C - Mar/Jue 08:00', 'MAT-101', 5, 3, 6, 1),
+    (5, 'Quimica General - QUI-A - Lun/Mie 09:00', 'QUI-101', 5, 3, 7, 3);
 
 INSERT INTO "Inscripciones" ("EstudianteId", "CursoId") VALUES
     (8, 1), (9, 1), (10, 1), (11, 1), (12, 1),
@@ -186,6 +187,34 @@ CROSS JOIN (
     UNION ALL SELECT 2
     UNION ALL SELECT 3
 ) AS p;
+
+-- Carga completa para la estudiante 8 (Valeria Ortega, SIS): cinco materias mas,
+-- unas con todos los parciales y otras en curso, y su horario de ejemplo.
+-- Va despues de las calificaciones generales para no recibir tres parciales.
+INSERT INTO "Cursos" ("Id", "Nombre", "Clave", "Creditos", "CantidadParciales", "ProfesorId", "CarreraId") VALUES
+    (6, 'Bases de Datos - SIS-A - Mar/Jue 08:00', 'ISC-604', 8, 2, 6, 1),
+    (7, 'Redes y Seguridad - SIS-A - Lun/Mie/Vie 09:00', 'ISC-607', 8, 2, 5, 1),
+    (8, 'Arquitectura Web - SIS-A - Lun/Mie 10:00', 'ISC-610', 8, 2, 7, 1),
+    (9, 'Metodos Numericos - SIS-A - Mar/Jue 10:00', 'MAT-602', 8, 2, 6, 1),
+    (10, 'Etica Profesional - SIS-A - Mar/Jue 11:00', 'HUM-605', 4, 2, 7, 1);
+
+INSERT INTO "Inscripciones" ("EstudianteId", "CursoId") VALUES
+    (8, 6), (8, 7), (8, 8), (8, 9), (8, 10);
+
+INSERT INTO "Calificaciones" ("EstudianteId", "CursoId", "NumeroParcial", "Valor") VALUES
+    (8, 6, 1, 90), (8, 6, 2, 92),
+    (8, 7, 1, 88),
+    (8, 8, 1, 97), (8, 8, 2, 99),
+    (8, 9, 1, 85),
+    (8, 10, 1, 95), (8, 10, 2, 97);
+
+-- Dia: 1 = lunes ... 5 = viernes. Hora: inicio del bloque de una hora.
+INSERT INTO "BloquesHorario" ("EstudianteId", "Dia", "Hora", "CursoId") VALUES
+    (8, 1, 8, 1), (8, 3, 8, 1), (8, 5, 8, 1), (8, 2, 8, 6), (8, 4, 8, 6),
+    (8, 1, 9, 7), (8, 3, 9, 7), (8, 5, 9, 7),
+    (8, 1, 10, 8), (8, 3, 10, 8), (8, 2, 10, 9), (8, 4, 10, 9),
+    (8, 2, 11, 10), (8, 4, 11, 10), (8, 5, 11, 6),
+    (8, 1, 12, 9), (8, 3, 12, 8);
 
 COMMIT;
 

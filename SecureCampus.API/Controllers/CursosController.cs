@@ -70,6 +70,8 @@ namespace SecureCampus.API.Controllers
             var curso = new Curso
             {
                 Nombre = datos.Nombre.Trim(),
+                Clave = NormalizarClave(datos.Clave),
+                Creditos = datos.Creditos,
                 CantidadParciales = datos.CantidadParciales,
                 ProfesorId = datos.ProfesorId,
                 CarreraId = carreraId.Value
@@ -81,14 +83,15 @@ namespace SecureCampus.API.Controllers
             await _auditoria.RegistrarYGuardarAsync(
                 CategoriaLog.Curso,
                 "CursoCreado",
-                $"Se creo la materia {curso.Id} \"{curso.Nombre}\" con {curso.CantidadParciales} parciales.",
+                $"Se creo la materia {curso.Id} \"{curso.Nombre}\" ({curso.Clave}, {curso.Creditos} creditos) con {curso.CantidadParciales} parciales.",
                 usuarioAfectadoId: curso.ProfesorId);
 
             return StatusCode(201, (await ProyectarAsync(_context.Cursos.Where(c => c.Id == curso.Id))).Single());
         }
 
         // PUT: api/Cursos/5
-        // Cambia el nombre, el profesor o los parciales de una materia de su carrera.
+        // Cambia el nombre, la clave, los creditos, el profesor o los parciales
+        // de una materia de su carrera.
         [Authorize(Roles = RolJefeCarrera)]
         [HttpPut("{id}")]
         public async Task<ActionResult<CursoDTO>> PutCurso(int id, CursoGuardarDTO datos)
@@ -114,12 +117,17 @@ namespace SecureCampus.API.Controllers
 
             var cambios = new List<string>();
             var nombre = datos.Nombre.Trim();
+            var clave = NormalizarClave(datos.Clave);
 
             if (curso.Nombre != nombre) cambios.Add($"nombre \"{curso.Nombre}\" -> \"{nombre}\"");
+            if (curso.Clave != clave) cambios.Add($"clave {curso.Clave ?? "(sin clave)"} -> {clave}");
+            if (curso.Creditos != datos.Creditos) cambios.Add($"creditos {curso.Creditos?.ToString() ?? "(sin creditos)"} -> {datos.Creditos}");
             if (curso.ProfesorId != datos.ProfesorId) cambios.Add($"profesor {curso.ProfesorId} -> {datos.ProfesorId}");
             if (curso.CantidadParciales != datos.CantidadParciales) cambios.Add($"parciales {curso.CantidadParciales} -> {datos.CantidadParciales}");
 
             curso.Nombre = nombre;
+            curso.Clave = clave;
+            curso.Creditos = datos.Creditos;
             curso.ProfesorId = datos.ProfesorId;
             curso.CantidadParciales = datos.CantidadParciales;
 
@@ -224,6 +232,8 @@ namespace SecureCampus.API.Controllers
         }
 
         // Proyecta las materias con su carrera, su profesor y sus inscritos.
+        private static string NormalizarClave(string clave) => clave.Trim().ToUpperInvariant();
+
         private async Task<List<CursoDTO>> ProyectarAsync(IQueryable<Curso> consulta)
         {
             var cursos = await consulta
@@ -233,6 +243,8 @@ namespace SecureCampus.API.Controllers
                 {
                     Id = c.Id,
                     Nombre = c.Nombre,
+                    Clave = c.Clave,
+                    Creditos = c.Creditos,
                     CantidadParciales = c.CantidadParciales,
                     ProfesorId = c.ProfesorId,
                     ProfesorNumeroControl = c.Profesor!.NumeroControl,

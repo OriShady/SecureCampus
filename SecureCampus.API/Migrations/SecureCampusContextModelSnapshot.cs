@@ -17,6 +17,34 @@ namespace SecureCampus.API.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
+            modelBuilder.Entity("SecureCampus.API.Models.BloqueHorario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CursoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Dia")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EstudianteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Hora")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CursoId");
+
+                    b.HasIndex("EstudianteId", "Dia", "Hora")
+                        .IsUnique();
+
+                    b.ToTable("BloquesHorario");
+                });
+
             modelBuilder.Entity("SecureCampus.API.Models.Calificacion", b =>
                 {
                     b.Property<int>("Id")
@@ -78,6 +106,13 @@ namespace SecureCampus.API.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("CarreraId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Clave")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Creditos")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Nombre")
@@ -453,6 +488,25 @@ namespace SecureCampus.API.Migrations
                         .IsUnique();
 
                     b.ToTable("Usuarios");
+                });
+
+            modelBuilder.Entity("SecureCampus.API.Models.BloqueHorario", b =>
+                {
+                    b.HasOne("SecureCampus.API.Models.Curso", "Curso")
+                        .WithMany()
+                        .HasForeignKey("CursoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SecureCampus.API.Models.Usuario", "Estudiante")
+                        .WithMany()
+                        .HasForeignKey("EstudianteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Curso");
+
+                    b.Navigation("Estudiante");
                 });
 
             modelBuilder.Entity("SecureCampus.API.Models.Calificacion", b =>

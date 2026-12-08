@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import InicioEstudiante from "../../components/InicioEstudiante";
 
 // Define la estructura de sesion para renderizar el nombre dinamicamente.
 interface UsuarioSesion {
@@ -23,13 +24,12 @@ export default function Dashboard() {
         }
     }, []);
 
-    const accesos = usuario?.rol === 0
-        ? [
-            { href: "/dashboard/calificaciones", titulo: "Historial Academico", descripcion: "Consulta tus calificaciones registradas." },
-            { href: "/dashboard/documentos", titulo: "Gestion de Documentos", descripcion: "Descarga tu kardex academico." },
-            { href: "/dashboard/solicitudes", titulo: "Solicitudes", descripcion: "Solicita tu constancia de inscripcion y consulta tu historial." },
-        ]
-        : usuario?.rol === 1
+    // El estudiante tiene su propio inicio: horario y calificaciones.
+    if (usuario?.rol === 0) {
+        return <InicioEstudiante />;
+    }
+
+    const accesos = usuario?.rol === 1
             ? [
                 { href: "/dashboard/calificaciones", titulo: "Calificaciones", descripcion: "Registra evaluaciones para tus alumnos inscritos." },
                 { href: "/dashboard/mis-listas", titulo: "Mis Listas", descripcion: "Descarga las listas de conformidad, asistencia, calificaciones y diagnostico de tus grupos." },

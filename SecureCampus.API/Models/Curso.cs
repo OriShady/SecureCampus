@@ -15,6 +15,15 @@ namespace SecureCampus.API.Models
         [StringLength(100, ErrorMessage = "El nombre del curso no puede exceder los 100 caracteres.")]
         public string Nombre { get; set; } = string.Empty;
 
+        /// Clave de la materia (por ejemplo, ISC-601). Los grupos de una misma
+        /// materia comparten la clave. Puede faltar en materias anteriores.
+        [StringLength(20)]
+        public string? Clave { get; set; }
+
+        /// Creditos que otorga la materia. Puede faltar en materias anteriores.
+        [Range(1, 20)]
+        public int? Creditos { get; set; }
+
         // Cantidad de parciales que tendra el curso.
         // Cada curso puede definir su propia cantidad.
         [Range(1, 10, ErrorMessage = "La cantidad de parciales debe estar entre 1 y 10.")]
