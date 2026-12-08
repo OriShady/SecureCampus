@@ -54,8 +54,8 @@ async function solicitar(
     method: string,
     tokenExplicito?: string
 ): Promise<Response> {
-    // El inicio de sesion nunca envia un token previo.
-    const esAutenticacion = endpoint.toLowerCase().startsWith("/auth/login");
+    // El inicio de sesion y la recuperacion de acceso nunca envian un token previo.
+    const esAutenticacion = /^\/auth\/(login|recuperar)/i.test(endpoint);
     const token = esAutenticacion ? null : tokenExplicito ?? obtenerToken();
     const headers = new Headers(init.headers);
 

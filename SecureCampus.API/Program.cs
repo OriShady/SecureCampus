@@ -53,6 +53,7 @@ builder.Services.AddScoped<AuditoriaService>();
 // Genera numeros de control y correos institucionales.
 builder.Services.AddScoped<IdentificadorService>();
 builder.Services.AddScoped<RegistroUsuarioService>();
+builder.Services.AddScoped<CuentaService>();
 
 
 // Obtener la configuracion JWT.
@@ -90,7 +91,8 @@ builder.Services.AddAuthentication(
         };
 
         // Una cuenta dada de baja deja de tener acceso de inmediato,
-        // aunque su token todavia no haya expirado.
+        // aunque su token todavia no haya expirado. Si su contraseña es
+        // temporal, se marca la peticion para exigir el cambio.
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = async contexto =>
@@ -98,12 +100,22 @@ builder.Services.AddAuthentication(
                 var valor = contexto.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
                 var db = contexto.HttpContext.RequestServices.GetRequiredService<SecureCampusContext>();
 
-                bool activo = int.TryParse(valor, out int usuarioId) &&
-                    await db.Usuarios.AnyAsync(u => u.Id == usuarioId && u.Activo);
+                var cuenta = int.TryParse(valor, out int usuarioId)
+                    ? await db.Usuarios
+                        .Where(u => u.Id == usuarioId)
+                        .Select(u => new { u.Activo, u.DebeCambiarPassword })
+                        .FirstOrDefaultAsync()
+                    : null;
 
-                if (!activo)
+                if (cuenta == null || !cuenta.Activo)
                 {
                     contexto.Fail("La cuenta fue dada de baja.");
+                    return;
+                }
+
+                if (cuenta.DebeCambiarPassword)
+                {
+                    contexto.HttpContext.Items[SecureCampus.API.Middlewares.CambioPasswordPendienteMiddleware.Marca] = true;
                 }
             }
         };
@@ -192,6 +204,9 @@ app.UseAuthentication();
 
 // Registra en la bitacora los accesos denegados (403).
 app.UseMiddleware<SecureCampus.API.Middlewares.AuditoriaAccesoMiddleware>();
+
+// Con contraseña temporal solo se permite cambiarla o cerrar sesion.
+app.UseMiddleware<SecureCampus.API.Middlewares.CambioPasswordPendienteMiddleware>();
 
 // Comprueba los permisos de acceso.
 app.UseAuthorization();

@@ -99,6 +99,8 @@ namespace SecureCampus.API.Controllers
         // PUT: api/Profesores/5/baja
         // Desactiva la cuenta del profesor: ya no puede iniciar sesion.
         // Solo si no tiene materias asignadas en ninguna carrera.
+        // El administrador usa la operacion condicionada de UsuariosController.
+        [Authorize(Roles = RolJefeCarrera)]
         [HttpPut("{id}/baja")]
         public async Task<IActionResult> DarDeBaja(int id)
         {
@@ -134,6 +136,7 @@ namespace SecureCampus.API.Controllers
         }
 
         // PUT: api/Profesores/5/reactivar
+        [Authorize(Roles = RolJefeCarrera)]
         [HttpPut("{id}/reactivar")]
         public async Task<IActionResult> Reactivar(int id)
         {

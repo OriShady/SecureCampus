@@ -13,5 +13,9 @@ namespace SecureCampus.API.DTOs
         public string Telefono { get; set; } = string.Empty;
         public RolUsuario Rol { get; set; }
         public bool Activo { get; set; }
+        public bool Bloqueado { get; set; }
+        public DateTime? BloqueadoHasta { get; set; }
+        public int IntentosFallidos { get; set; }
+        public bool DebeCambiarPassword { get; set; }
     }
 }

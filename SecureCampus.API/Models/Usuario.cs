@@ -60,5 +60,9 @@ namespace SecureCampus.API.Models
         /// Una cuenta dada de baja no puede iniciar sesion y sus tokens dejan de valer.
         public bool Activo { get; set; } = true;
 
+        /// La contraseña es temporal (la genero el administrador):
+        /// el usuario debe cambiarla antes de usar el sistema.
+        public bool DebeCambiarPassword { get; set; }
+
     }
 }

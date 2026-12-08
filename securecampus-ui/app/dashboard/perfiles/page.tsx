@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import CambiarPasswordForm from "../../../components/CambiarPasswordForm";
 
 // Define la estructura de los datos de sesion.
 interface UsuarioSesion {
@@ -74,8 +75,16 @@ export default function Perfiles() {
                     </div>
                 </div>
             </div>
-            
-       
+
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200">
+                <h3 className="text-lg font-bold text-blue-900 mb-1">Seguridad</h3>
+                <p className="text-sm text-gray-600 mb-6">
+                    Cambia tu contrasena. Si la olvidas, usa &ldquo;Olvide mi contrasena&rdquo; en el inicio de sesion.
+                </p>
+                <div className="max-w-md">
+                    <CambiarPasswordForm />
+                </div>
+            </div>
         </div>
     );
 }

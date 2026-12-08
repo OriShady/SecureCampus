@@ -47,6 +47,8 @@ export default function Dashboard() {
                     { href: "/dashboard/carreras", titulo: "Carreras", descripcion: "Administra el catalogo de carreras." },
                     { href: "/dashboard/departamentos", titulo: "Departamentos", descripcion: "Catalogo de departamentos que agrupan a los profesores." },
                     { href: "/dashboard/administracion", titulo: "Administracion", descripcion: "Registra usuarios y asigna la carrera de cada jefe." },
+                    { href: "/dashboard/cuentas", titulo: "Cuentas", descripcion: "Atiende la recuperacion de acceso, desbloquea, da de baja o reactiva cuentas." },
+                    { href: "/dashboard/permisos", titulo: "Roles y Permisos", descripcion: "Consulta lo que puede hacer cada rol del sistema." },
                     { href: "/dashboard/cursos", titulo: "Materias", descripcion: "Consulta las materias de todas las carreras." },
                     { href: "/dashboard/inscripciones", titulo: "Inscripciones", descripcion: "Consulta los alumnos inscritos en cada materia." },
                     { href: "/dashboard/auditoria", titulo: "Auditoria y Logs", descripcion: "Consulta los movimientos de todos los actores del sistema." },

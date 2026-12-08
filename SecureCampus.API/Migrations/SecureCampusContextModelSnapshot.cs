@@ -305,6 +305,42 @@ namespace SecureCampus.API.Migrations
                     b.ToTable("PerfilesProfesores");
                 });
 
+            modelBuilder.Entity("SecureCampus.API.Models.RecuperacionAcceso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("AtendidaPorId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("FechaAtencion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FechaSolicitud")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtendidaPorId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("Estado", "UsuarioId");
+
+                    b.ToTable("RecuperacionesAcceso");
+                });
+
             modelBuilder.Entity("SecureCampus.API.Models.Solicitud", b =>
                 {
                     b.Property<int>("Id")
@@ -377,6 +413,9 @@ namespace SecureCampus.API.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("DebeCambiarPassword")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("IntentosFallidos")
                         .HasColumnType("INTEGER");
@@ -474,6 +513,24 @@ namespace SecureCampus.API.Migrations
                     b.Navigation("Curso");
 
                     b.Navigation("Estudiante");
+                });
+
+            modelBuilder.Entity("SecureCampus.API.Models.RecuperacionAcceso", b =>
+                {
+                    b.HasOne("SecureCampus.API.Models.Usuario", "AtendidaPor")
+                        .WithMany()
+                        .HasForeignKey("AtendidaPorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SecureCampus.API.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AtendidaPor");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("SecureCampus.API.Models.Solicitud", b =>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Home, User, BookOpen, FileText, Settings, ClipboardList, GraduationCap, ShieldCheck, Inbox, Users, UserPlus } from "lucide-react";
+import { Home, User, BookOpen, FileText, Settings, ClipboardList, GraduationCap, ShieldCheck, Inbox, Users, UserPlus, KeyRound, LockKeyhole } from "lucide-react";
 interface UsuarioSesion {
     rol: number;
 }
@@ -142,6 +142,18 @@ export default function Sidebar() {
                             <div className="min-w-[2rem] flex justify-center"><Settings size={20} /></div>
                             <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                 Administracion
+                            </span>
+                        </Link>
+                        <Link href="/dashboard/cuentas" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
+                            <div className="min-w-[2rem] flex justify-center"><KeyRound size={20} /></div>
+                            <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                Cuentas
+                            </span>
+                        </Link>
+                        <Link href="/dashboard/permisos" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">
+                            <div className="min-w-[2rem] flex justify-center"><LockKeyhole size={20} /></div>
+                            <span className="ml-4 text-sm font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                Permisos
                             </span>
                         </Link>
                         <Link href="/dashboard/auditoria" className="flex items-center px-4 py-3 hover:bg-white/10 hover:text-orange-500 transition-all">

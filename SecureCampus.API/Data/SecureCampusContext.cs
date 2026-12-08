@@ -50,6 +50,9 @@ namespace SecureCampus.API.Data
         // Representa las solicitudes de los estudiantes.
         public DbSet<Solicitud> Solicitudes { get; set; }
 
+        // Solicitudes de recuperacion de acceso.
+        public DbSet<RecuperacionAcceso> RecuperacionesAcceso { get; set; }
+
         
         // Configura las restricciones de las tablas.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -109,6 +112,22 @@ namespace SecureCampus.API.Data
 
             modelBuilder.Entity<Solicitud>()
                 .HasIndex(s => s.EstudianteId);
+
+            // Recuperacion de acceso: el usuario y el admin que la atendio.
+            modelBuilder.Entity<RecuperacionAcceso>()
+                .HasOne(r => r.Usuario)
+                .WithMany()
+                .HasForeignKey(r => r.UsuarioId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<RecuperacionAcceso>()
+                .HasOne(r => r.AtendidaPor)
+                .WithMany()
+                .HasForeignKey(r => r.AtendidaPorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<RecuperacionAcceso>()
+                .HasIndex(r => new { r.Estado, r.UsuarioId });
 
             // Agiliza las consultas de auditoria por fecha y por actor.
             modelBuilder.Entity<LogActividad>()

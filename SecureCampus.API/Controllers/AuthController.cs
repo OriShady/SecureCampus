@@ -13,25 +13,33 @@ namespace SecureCampus.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class AuthController : ControllerBase
+    public class AuthController : ApiBaseController
     {
         
     private readonly SecureCampusContext _context;
     private readonly JwtService _jwtService;
     private readonly PasswordService _passwordService;
     private readonly AuditoriaService _auditoria;
+    private readonly CuentaService _cuentas;
+
+    // Respuesta unica de la recuperacion: no revela si la cuenta existe.
+    private const string MensajeRecuperacion =
+        "Si la cuenta existe y esta activa, el administrador recibira tu solicitud. " +
+        "Acude con el administrador con una identificacion para recibir tu contrasena temporal.";
 
     // Recibe el contexto, el servicio JWT, el de contraseñas y el de auditoria.
     public AuthController(
         SecureCampusContext context,
         JwtService jwtService,
         PasswordService passwordService,
-        AuditoriaService auditoria)
+        AuditoriaService auditoria,
+        CuentaService cuentas)
     {
         _context = context;
         _jwtService = jwtService;
         _passwordService = passwordService;
         _auditoria = auditoria;
+        _cuentas = cuentas;
     }
 
 
@@ -231,10 +239,110 @@ namespace SecureCampus.API.Controllers
             usuario.Nombre,
             usuario.Correo,
             usuario.Rol,
+            usuario.DebeCambiarPassword,
             token
         });
 
         }
+
+        // Recuperacion de acceso: crea una solicitud para que el administrador
+        // genere una contraseña temporal. Responde siempre lo mismo para no
+        // revelar que cuentas existen.
+        [AllowAnonymous]
+        [HttpPost("recuperar")]
+        public async Task<IActionResult> Recuperar([FromBody] RecuperarAccesoDTO datos)
+        {
+            var identificador = datos.Identificador.Trim().ToLowerInvariant();
+
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u =>
+                u.Correo.ToLower() == identificador ||
+                (u.NumeroControl != null && u.NumeroControl.ToLower() == identificador));
+
+            if (usuario == null)
+            {
+                RegistrarLog(
+                    "RecuperacionSolicitada",
+                    $"Solicitud de recuperacion con un identificador no registrado: {Recortar(datos.Identificador, 60)}");
+            }
+            else if (!usuario.Activo)
+            {
+                RegistrarLog(
+                    "RecuperacionSolicitada",
+                    "Solicitud de recuperacion de una cuenta dada de baja (no se registro).",
+                    usuario.Id);
+            }
+            else
+            {
+                // Una sola solicitud pendiente por cuenta.
+                bool pendiente = await _context.RecuperacionesAcceso.AnyAsync(r =>
+                    r.UsuarioId == usuario.Id && r.Estado == EstadoRecuperacion.Pendiente);
+
+                if (!pendiente)
+                {
+                    _context.RecuperacionesAcceso.Add(new RecuperacionAcceso
+                    {
+                        UsuarioId = usuario.Id,
+                        FechaSolicitud = DateTime.UtcNow,
+                        Estado = EstadoRecuperacion.Pendiente
+                    });
+                }
+
+                RegistrarLog(
+                    "RecuperacionSolicitada",
+                    pendiente
+                        ? "Solicitud de recuperacion repetida; ya habia una pendiente."
+                        : "Se registro una solicitud de recuperacion de acceso.",
+                    usuario.Id);
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new { mensaje = MensajeRecuperacion });
+        }
+
+        // Cambio de contraseña del usuario autenticado. Es obligatorio
+        // despues de recibir una contraseña temporal.
+        [Authorize]
+        [HttpPost("cambiar-password")]
+        public async Task<IActionResult> CambiarPassword([FromBody] CambiarPasswordDTO datos)
+        {
+            // La contraseña actual se verifica con las mismas reglas de bloqueo del login.
+            var (resultado, mensaje) = await _cuentas.ConfirmarAsync(
+                UsuarioActualId, datos.PasswordActual, "cambiar su contrasena");
+
+            if (resultado == ResultadoConfirmacion.Bloqueada)
+            {
+                return StatusCode(423, new { mensaje });
+            }
+
+            if (resultado == ResultadoConfirmacion.Incorrecta)
+            {
+                return BadRequest(new { mensaje = mensaje.Replace("Contrasena incorrecta", "La contrasena actual es incorrecta") });
+            }
+
+            var usuario = await _context.Usuarios.FirstAsync(u => u.Id == UsuarioActualId);
+
+            if (_passwordService.Verificar(usuario, datos.PasswordNueva).Valida)
+            {
+                return BadRequest(new { mensaje = "La nueva contrasena debe ser distinta de la actual." });
+            }
+
+            usuario.Password = _passwordService.GenerarHash(usuario, datos.PasswordNueva);
+            usuario.DebeCambiarPassword = false;
+
+            _auditoria.Registrar(
+                CategoriaLog.Acceso,
+                "PasswordCambiada",
+                "El usuario cambio su contrasena.",
+                usuarioAfectadoId: usuario.Id);
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new { mensaje = "Contrasena actualizada." });
+        }
+
+        private static string Recortar(string texto, int maximo) =>
+            texto.Length <= maximo ? texto : texto[..maximo] + "...";
 
         // Registra el cierre de sesion del usuario autenticado.
         // El token JWT sigue siendo valido hasta su expiracion;

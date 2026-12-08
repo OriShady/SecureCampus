@@ -5,6 +5,7 @@ BEGIN IMMEDIATE;
 
 DELETE FROM "LogsActividad";
 DELETE FROM "Solicitudes";
+DELETE FROM "RecuperacionesAcceso";
 DELETE FROM "Calificaciones";
 DELETE FROM "Inscripciones";
 DELETE FROM "Documentos";

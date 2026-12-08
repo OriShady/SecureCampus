@@ -23,6 +23,9 @@ export default function DashboardLayout({
         if (!data || !token) {
             cerrarSesion();
             router.push("/");
+        } else if (JSON.parse(data).debeCambiarPassword) {
+            // Con contraseña temporal solo se permite cambiarla.
+            router.push("/cambiar-password");
         } else {
             // Ignora la advertencia de renderizado para establecer el estado de autenticacion.
             // eslint-disable-next-line react-hooks/set-state-in-effect
