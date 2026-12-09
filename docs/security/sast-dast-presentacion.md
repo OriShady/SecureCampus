@@ -15,11 +15,40 @@ local:
   ausentes.
 - **Prueba HTTP manual:** `GET /api/LogsActividad` sin token devolvió `401`.
 
-Los resultados son de las ejecuciones locales del **8 de diciembre de 2026**.
+Los resultados guardados son de las ejecuciones locales del **9 de diciembre de 2026**.
 No significan que el sistema esté libre de vulnerabilidades: Semgrep analiza
 los patrones que cubren sus reglas y ZAP se ejecutó en modo seguro, sin active
 scan. Los comandos de abajo permiten repetir las pruebas y generar tus propias
 capturas/reportes.
+
+## Archivos de evidencia para abrir y capturar
+
+Estos son los resultados que se generaron al ejecutar los análisis; no son
+ejemplos ficticios:
+
+- [Salida Semgrep — frontend (TXT)](evidencias/semgrep-frontend.txt):
+  `Ran 23 rules on 76 files: 0 findings`.
+- [Salida Semgrep — API C# (TXT)](evidencias/semgrep-api-csharp.txt):
+  `Ran 27 rules on 105 files: 0 findings`.
+- [Reporte completo OWASP ZAP (HTML)](evidencias/zap-report.html): ábrelo en el
+  navegador para revisar y capturar las alertas.
+- [Salida de consola de ZAP (TXT)](evidencias/zap-console.txt): resumen y
+  ubicaciones de las alertas.
+- [Reporte OWASP ZAP (JSON)](evidencias/zap-report.json): datos estructurados
+  del escaneo.
+- [Respuesta HTTP sin token (TXT)](evidencias/dast-401.txt):
+  `HTTP/1.1 401 Unauthorized`.
+
+Para Canva, abre los dos TXT de Semgrep y captura el bloque `Scan Summary`;
+abre el HTML de ZAP y captura la tabla de alertas. La tabla de código de la
+diapositiva 4 te indica qué archivos abrir para la evidencia del código.
+
+1. Haz clic en cada enlace de evidencia o abre `docs/security/evidencias/` en
+   VS Code.
+2. En los TXT de Semgrep, captura desde `Scan Summary` hasta `Ran ... rules`.
+3. Abre `zap-report.html` en un navegador y captura el resumen y las dos alertas.
+4. Para evidencia de código, abre los archivos y bloques de la tabla de la
+   diapositiva 4; el reporte del escáner no sustituye esa captura.
 
 ---
 
@@ -112,6 +141,9 @@ cuenta de Semgrep.
 
 - La sección `Scan Summary` de cada ejecución, incluyendo:
   `Scan completed successfully`, `Rules run`, `Targets scanned` y `Findings`.
+- También puedes abrir [el TXT del frontend](evidencias/semgrep-frontend.txt) y
+  [el TXT de C#](evidencias/semgrep-api-csharp.txt) directamente desde VS Code
+  para tomar las capturas.
 - Si al repetir el análisis aparecen hallazgos, captura también el nombre de la
   regla, el archivo, la línea y el mensaje. No ocultes resultados ni los marques
   como corregidos sin volver a ejecutar el análisis.
@@ -163,6 +195,42 @@ if (curso.ProfesorId != UsuarioActualId)
 **Captura:** muestra el archivo y el bloque relevante en VS Code; agrega por
 separado la captura del resumen de Semgrep. No etiquetes el código como una
 vulnerabilidad encontrada.
+
+### Mapa de archivos y bloques de código
+
+Los siguientes bloques explican los controles del proyecto que se muestran en
+la presentación. **Semgrep no reportó hallazgos en ellos**; son evidencia de
+código revisado, no resultados del escáner.
+
+| Tema | Archivo y bloque | Qué mostrar |
+|---|---|---|
+| Validación JWT | [`Program.cs`, validación del token](../../SecureCampus.API/Program.cs#L75) | `ValidateIssuer`, `ValidateAudience`, `ValidateLifetime` y `ValidateIssuerSigningKey` |
+| Protección por defecto | [`Program.cs`, FallbackPolicy](../../SecureCampus.API/Program.cs#L128) | `RequireAuthenticatedUser()` |
+| Hash de contraseñas | [`PasswordService.cs`, hash y verificación](../../SecureCampus.API/Services/PasswordService.cs#L18) | `HashPassword` y `VerifyHashedPassword` |
+| Inicio de sesión | [`AuthController.cs`, Login](../../SecureCampus.API/Controllers/AuthController.cs#L64) | `[AllowAnonymous]`, ruta `login` y llamada a `Verificar` |
+| Autorización por rol y propiedad | [`CalificacionesController.cs`, PostCalificacion](../../SecureCampus.API/Controllers/CalificacionesController.cs#L43) | `[Authorize(Roles = RolProfesor)]` y comparación `curso.ProfesorId != UsuarioActualId` |
+| Protección contra acceso a otro kardex | [`DocumentosController.cs`, DescargarKardex](../../SecureCampus.API/Controllers/DocumentosController.cs#L154) | Comparación de `usuarioId` del token con `estudianteId` |
+| Endpoint de auditoría | [`LogsActividadController.cs`](../../SecureCampus.API/Controllers/LogsActividadController.cs#L10) | `[Authorize(Roles = nameof(RolUsuario.Administrador))]` |
+
+Fragmento de hash/verificación para copiar:
+
+```csharp
+return _hasher.HashPassword(usuario, password);
+```
+
+```csharp
+var resultado = _hasher.VerifyHashedPassword(
+    usuario, usuario.Password, password);
+```
+
+Fragmento para explicar la protección del kardex:
+
+```csharp
+if (usuarioId != estudianteId)
+{
+    return Forbid();
+}
+```
 
 ---
 
@@ -244,7 +312,13 @@ Desktop, usa `http://host.docker.internal:5110` como destino y quita
 `--network host`.
 
 **Captura:** terminal con `Total of ... URLs` y el resumen `FAIL/WARN/PASS`;
-también puedes abrir `zap-report.html` y capturar la lista de alertas.
+también puedes abrir [el reporte HTML generado](evidencias/zap-report.html) y
+capturar la lista de alertas. La salida completa está en
+[zap-console.txt](evidencias/zap-console.txt).
+
+Si la terminal termina con código `2` y el resumen indica `WARN-NEW: 2` y
+`FAIL-NEW: 0`, ZAP completó el análisis y encontró avisos; no significa que el
+comando no haya funcionado.
 
 ---
 
@@ -265,6 +339,8 @@ también puedes abrir `zap-report.html` y capturar la lista de alertas.
 
 - `X-Content-Type-Options Header Missing` (`10021`).
 - `Cross-Origin-Resource-Policy Header Missing or Invalid` (`90004`).
+- Ambas se reportaron en `swagger/v1/swagger.json` y
+  `api/Auth/recuperar`. ZAP las clasificó como `WARN`, no como `FAIL`.
 
 **Prueba manual reproducible**
 
@@ -272,9 +348,11 @@ también puedes abrir `zap-report.html` y capturar la lista de alertas.
 curl -i http://localhost:5110/api/LogsActividad
 ```
 
-Resultado observado: `HTTP 401`. La ruta está protegida para administradores en
+Resultado observado: `HTTP 401`. La evidencia guardada está en
+[dast-401.txt](evidencias/dast-401.txt). La ruta está protegida para
+administradores en
 [`LogsActividadController.cs`](../../SecureCampus.API/Controllers/LogsActividadController.cs#L10).
-Toma una captura que incluya el comando y el estado HTTP.
+Abre el TXT y captura el comando junto con el estado HTTP.
 
 ---
 
