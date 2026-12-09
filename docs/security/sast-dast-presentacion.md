@@ -1,178 +1,145 @@
-# Guion para Canva: SAST y DAST en SecureCampus
+# Presentación Canva: SAST y DAST en SecureCampus
 
-Ocho diapositivas: cuatro de SAST y cuatro de DAST. El texto principal está
-pensado para Canva; el guion breve es para leerlo durante la exposición.
+Guion listo para copiar. Cada diapositiva indica **texto para pegar**, una nota
+breve para exponer y **la evidencia exacta que debes abrir/capturar**.
 
-## Alcance y resultados reales
+## Resultados que sí se ejecutaron
 
-En esta revisión sí se ejecutaron herramientas contra el código y una instancia
-local:
+Ejecuciones locales del 9 de diciembre de 2026:
 
-- **Semgrep SAST:** frontend: 76 archivos, 23 reglas ejecutadas, 0 hallazgos.
-  API C#: 105 archivos, 27 reglas ejecutadas, 0 hallazgos.
-- **OWASP ZAP DAST (modo seguro/pasivo):** importó 85 URLs de Swagger; 117
-  comprobaciones PASS, 2 WARN y 0 FAIL. Las alertas fueron dos encabezados HTTP
-  ausentes.
-- **Prueba HTTP manual:** `GET /api/LogsActividad` sin token devolvió `401`.
+- **Semgrep frontend:** 76 archivos, 23 reglas ejecutadas, 0 hallazgos.
+- **Semgrep API C#:** 105 archivos, 27 reglas ejecutadas, 0 hallazgos.
+- **OWASP ZAP Safe Mode:** 85 URLs importadas, 117 PASS, 2 WARN, 0 FAIL.
+- **Prueba HTTP sin token:** `GET /api/LogsActividad` respondió `401 Unauthorized`.
 
-Los resultados guardados son de las ejecuciones locales del **9 de diciembre de 2026**.
-No significan que el sistema esté libre de vulnerabilidades: Semgrep analiza
-los patrones que cubren sus reglas y ZAP se ejecutó en modo seguro, sin active
-scan. Los comandos de abajo permiten repetir las pruebas y generar tus propias
-capturas/reportes.
+“Cero hallazgos” significa que esas reglas no encontraron coincidencias; no
+demuestra que el sistema no tenga vulnerabilidades. ZAP se ejecutó en Safe Mode
+(`-S`), sin active scan. No se ejecutó la prueba autenticada de rol/IDOR descrita
+en la diapositiva 8.
 
-## Archivos de evidencia para abrir y capturar
+## Abre aquí los resultados reales
 
-Estos son los resultados que se generaron al ejecutar los análisis; no son
-ejemplos ficticios:
-
-- [Salida Semgrep — frontend (TXT)](evidencias/semgrep-frontend.txt):
-  `Ran 23 rules on 76 files: 0 findings`.
-- [Salida Semgrep — API C# (TXT)](evidencias/semgrep-api-csharp.txt):
-  `Ran 27 rules on 105 files: 0 findings`.
-- [Reporte completo OWASP ZAP (HTML)](evidencias/zap-report.html): ábrelo en el
-  navegador para revisar y capturar las alertas.
-- [Salida de consola de ZAP (TXT)](evidencias/zap-console.txt): resumen y
-  ubicaciones de las alertas.
-- [Reporte OWASP ZAP (JSON)](evidencias/zap-report.json): datos estructurados
-  del escaneo.
-- [Respuesta HTTP sin token (TXT)](evidencias/dast-401.txt):
-  `HTTP/1.1 401 Unauthorized`.
-
-Para Canva, abre los dos TXT de Semgrep y captura el bloque `Scan Summary`;
-abre el HTML de ZAP y captura la tabla de alertas. La tabla de código de la
-diapositiva 4 te indica qué archivos abrir para la evidencia del código.
-
-1. Haz clic en cada enlace de evidencia o abre `docs/security/evidencias/` en
-   VS Code.
-2. En los TXT de Semgrep, captura desde `Scan Summary` hasta `Ran ... rules`.
-3. Abre `zap-report.html` en un navegador y captura el resumen y las dos alertas.
-4. Para evidencia de código, abre los archivos y bloques de la tabla de la
-   diapositiva 4; el reporte del escáner no sustituye esa captura.
+- [Salida Semgrep frontend](evidencias/semgrep-frontend.txt)
+- [Salida Semgrep API C#](evidencias/semgrep-api-csharp.txt)
+- [Reporte visual OWASP ZAP — HTML](evidencias/zap-report.html)
+- [Salida completa ZAP — TXT](evidencias/zap-console.txt)
+- [Datos del reporte ZAP — JSON](evidencias/zap-report.json)
+- [Respuesta real de la prueba sin token — TXT](evidencias/dast-401.txt)
 
 ---
 
 # SAST — análisis estático del código
 
-## Diapositiva 1 — Qué analiza SAST
+## Diapositiva 1 — Qué es SAST y qué analizamos
 
-**Texto para Canva**
+**Pega en Canva**
 
-> **SAST analiza el código sin ejecutar la aplicación.** En SecureCampus usamos
-> Semgrep para revisar el frontend TypeScript/JavaScript y la API C# en busca de
-> patrones de seguridad; los controles de autenticación y autorización se
-> contrastan con el código fuente.
+> **SAST analiza el código fuente sin ejecutar la aplicación.** En SecureCampus
+> usamos Semgrep para revisar el frontend TypeScript/JavaScript y la API C# con
+> reglas de seguridad. El análisis se hace antes de poner la aplicación en
+> funcionamiento.
 
 **Guion breve**
 
-> Semgrep revisa el código antes de ejecutar la app. Lo usamos para detectar
-> patrones conocidos y luego revisamos manualmente el contexto de cada resultado.
+> Semgrep busca patrones de código que sus reglas consideran riesgosos. Revisamos
+> el frontend y el backend por separado porque usan lenguajes distintos.
 
-**Evidencia**
+**Evidencia exacta**
 
-- Captura del terminal con el resumen de Semgrep (diapositiva 3).
-- Captura de los archivos fuente señalados en
-  [`Program.cs`](../../SecureCampus.API/Program.cs#L75) y
-  [`CalificacionesController.cs`](../../SecureCampus.API/Controllers/CalificacionesController.cs#L33).
+- Para mostrar el alcance, abre [semgrep-frontend.txt](evidencias/semgrep-frontend.txt)
+  y captura la parte superior donde dice `Scanning 76 files` y muestra los
+  lenguajes.
+- Abre [semgrep-api-csharp.txt](evidencias/semgrep-api-csharp.txt) y captura
+  `Scanning 105 files with 27 csharp rules`.
+- En Canva puedes representar el proceso como:
+  `Código fuente (UI + API) → Semgrep → resultados`.
 
 ---
 
-## Diapositiva 2 — Ejecutar Semgrep en el proyecto
+## Diapositiva 2 — SAST del frontend
 
-**Texto para Canva**
+**Pega en Canva**
 
-> Ejecutamos dos conjuntos de reglas: `p/security-audit` para la interfaz web y
-> `p/csharp` para el backend. Así no confundimos “cero hallazgos” con “cero
-> código analizado”.
+> **Frontend — Semgrep `p/security-audit`**
+> 76 archivos revisados · 23 reglas ejecutadas · 100 % de líneas parseadas ·
+> **0 hallazgos**
 
 **Guion breve**
 
-> Abre una terminal en la raíz del repositorio, asegúrate de que Docker esté
-> activo y ejecuta ambos comandos. Semgrep imprime el resumen en la terminal.
+> Este resultado corresponde al frontend. No significa que sea imposible tener
+> errores: significa que esta ejecución de estas reglas no encontró coincidencias.
 
-**Pasos y comandos — Linux/macOS con Docker**
+**Evidencia exacta para la captura**
 
-1. Abre la carpeta raíz `SecureCampus` en una terminal.
-2. Ejecuta el análisis del frontend:
+1. Abre [semgrep-frontend.txt](evidencias/semgrep-frontend.txt).
+2. Captura juntas estas líneas:
+   - `Scanning 76 files tracked by git`
+   - `Scan completed successfully`
+   - `Findings: 0`
+   - `Rules run: 23`
+   - `Targets scanned: 76`
+   - `Parsed lines: ~100.0%`
+3. La salida completa está guardada en ese TXT; no tienes que volver a ejecutar
+   Semgrep para copiar el resultado.
 
-   ```bash
-   docker run --rm -e SEMGREP_SEND_METRICS=off \
-     -v "$PWD:/src:ro" semgrep/semgrep \
-     semgrep scan --config=p/security-audit /src/securecampus-ui
-   ```
+**Comando reproducible** — terminal en la raíz del repo, con Docker activo:
 
-3. Ejecuta por separado el análisis de C#:
-
-   ```bash
-   docker run --rm -e SEMGREP_SEND_METRICS=off \
-     -v "$PWD:/src:ro" semgrep/semgrep \
-     semgrep scan --config=p/csharp /src/SecureCampus.API
-   ```
-
-4. Toma una captura de cada resumen. No cierres la terminal hasta capturar el
-   número de reglas, archivos y hallazgos.
-
-**Alternativa sin Docker:** instala Semgrep CLI (`pipx install semgrep`) y desde
-la raíz ejecuta `semgrep scan --config=p/security-audit securecampus-ui` y
-`semgrep scan --config=p/csharp SecureCampus.API`.
-
-**Nota:** `semgrep scan` descarga las reglas seleccionadas del Registry y
-presenta el resultado localmente; estos comandos no usan `semgrep ci` ni una
-cuenta de Semgrep.
+```bash
+docker run --rm -e SEMGREP_SEND_METRICS=off \
+  -v "$PWD:/src:ro" semgrep/semgrep \
+  semgrep scan --config=p/security-audit /src/securecampus-ui
+```
 
 ---
 
-## Diapositiva 3 — Resultado de Semgrep
+## Diapositiva 3 — SAST de la API C#
 
-**Texto para Canva**
+**Pega en Canva**
 
-> **Resultado observado:** frontend, 76 archivos y 23 reglas; API C#, 105
-> archivos y 27 reglas. Semgrep reportó **0 hallazgos** en ambos análisis.
-> Esto significa que esas reglas no detectaron patrones coincidentes, no que
-> se haya demostrado ausencia total de vulnerabilidades.
+> **Backend — Semgrep `p/csharp`**
+> 105 archivos C# revisados · 27 reglas ejecutadas · 100 % de líneas parseadas ·
+> **0 hallazgos**
 
 **Guion breve**
 
-> Mostramos el resumen real de la terminal. Un cero es un resultado válido, pero
-> depende del alcance de las reglas; por eso también inspeccionamos el código y
-> no lo presentamos como garantía de seguridad.
+> El backend se escaneó con reglas C# específicas; no usamos el resultado del
+> frontend como si cubriera también la API.
 
-**Qué capturar**
+**Evidencia exacta para la captura**
 
-- La sección `Scan Summary` de cada ejecución, incluyendo:
-  `Scan completed successfully`, `Rules run`, `Targets scanned` y `Findings`.
-- También puedes abrir [el TXT del frontend](evidencias/semgrep-frontend.txt) y
-  [el TXT de C#](evidencias/semgrep-api-csharp.txt) directamente desde VS Code
-  para tomar las capturas.
-- Si al repetir el análisis aparecen hallazgos, captura también el nombre de la
-  regla, el archivo, la línea y el mensaje. No ocultes resultados ni los marques
-  como corregidos sin volver a ejecutar el análisis.
+1. Abre [semgrep-api-csharp.txt](evidencias/semgrep-api-csharp.txt).
+2. Captura `Scanning 105 files with 27 csharp rules` y, debajo, el bloque
+   `Scan Summary` con `Findings: 0`, `Rules run: 27` y `Targets scanned: 105`.
+3. Si quieres mostrar dónde están los archivos, abre VS Code en
+   `SecureCampus.API/Controllers/`; no presentes un archivo como “hallazgo”,
+   porque Semgrep no reportó hallazgos.
 
-**Cuidado al interpretar**
+**Comando reproducible**
 
-- El análisis C# se ejecuta por separado con `p/csharp`; el conjunto
-  `p/security-audit` usado aquí revisa el frontend, no sustituye las reglas C#.
-- Revisa falsos positivos y límites de cobertura con el equipo.
+```bash
+docker run --rm -e SEMGREP_SEND_METRICS=off \
+  -v "$PWD:/src:ro" semgrep/semgrep \
+  semgrep scan --config=p/csharp /src/SecureCampus.API
+```
 
 ---
 
-## Diapositiva 4 — Relación entre el escaneo y el código
+## Diapositiva 4 — Qué controles se revisan en el código
 
-**Texto para Canva**
+**Pega en Canva**
 
-> Semgrep complementa la revisión de controles implementados: validación JWT,
-> contraseñas con hash y autorización por rol/propietario. La revisión manual
-> ayuda a comprobar reglas de negocio que una regla automática podría no
-> entender.
+> Además del escaneo, revisamos controles que protegen autenticación y datos:
+> validación del JWT, contraseñas con hash y autorización por rol y propiedad
+> del recurso. Estos son controles del código, **no hallazgos de Semgrep**.
 
 **Guion breve**
 
-> Aquí relacionamos lo que analiza el escáner con código real del proyecto. Los
-> fragmentos son evidencia de controles, no hallazgos de Semgrep.
+> Semgrep dio cero hallazgos con las reglas usadas. Estos fragmentos sirven para
+> enseñar qué controles inspeccionamos manualmente y dónde viven.
 
-**Fragmentos para Canva**
+**Fragmentos exactos para pegar o capturar**
 
-Validación del JWT en `SecureCampus.API/Program.cs`:
+**1. Validación del token** — [`Program.cs`, líneas 78–83](../../SecureCampus.API/Program.cs#L78)
 
 ```csharp
 ValidateIssuer = true,
@@ -181,38 +148,7 @@ ValidateLifetime = true,
 ValidateIssuerSigningKey = true,
 ```
 
-Control de rol y propiedad en `SecureCampus.API/Controllers/CalificacionesController.cs`:
-
-```csharp
-[Authorize(Roles = RolProfesor)]
-...
-if (curso.ProfesorId != UsuarioActualId)
-{
-    return Prohibido("Solo puedes registrar calificaciones en tus propios grupos.");
-}
-```
-
-**Captura:** muestra el archivo y el bloque relevante en VS Code; agrega por
-separado la captura del resumen de Semgrep. No etiquetes el código como una
-vulnerabilidad encontrada.
-
-### Mapa de archivos y bloques de código
-
-Los siguientes bloques explican los controles del proyecto que se muestran en
-la presentación. **Semgrep no reportó hallazgos en ellos**; son evidencia de
-código revisado, no resultados del escáner.
-
-| Tema | Archivo y bloque | Qué mostrar |
-|---|---|---|
-| Validación JWT | [`Program.cs`, validación del token](../../SecureCampus.API/Program.cs#L75) | `ValidateIssuer`, `ValidateAudience`, `ValidateLifetime` y `ValidateIssuerSigningKey` |
-| Protección por defecto | [`Program.cs`, FallbackPolicy](../../SecureCampus.API/Program.cs#L128) | `RequireAuthenticatedUser()` |
-| Hash de contraseñas | [`PasswordService.cs`, hash y verificación](../../SecureCampus.API/Services/PasswordService.cs#L18) | `HashPassword` y `VerifyHashedPassword` |
-| Inicio de sesión | [`AuthController.cs`, Login](../../SecureCampus.API/Controllers/AuthController.cs#L64) | `[AllowAnonymous]`, ruta `login` y llamada a `Verificar` |
-| Autorización por rol y propiedad | [`CalificacionesController.cs`, PostCalificacion](../../SecureCampus.API/Controllers/CalificacionesController.cs#L43) | `[Authorize(Roles = RolProfesor)]` y comparación `curso.ProfesorId != UsuarioActualId` |
-| Protección contra acceso a otro kardex | [`DocumentosController.cs`, DescargarKardex](../../SecureCampus.API/Controllers/DocumentosController.cs#L154) | Comparación de `usuarioId` del token con `estudianteId` |
-| Endpoint de auditoría | [`LogsActividadController.cs`](../../SecureCampus.API/Controllers/LogsActividadController.cs#L10) | `[Authorize(Roles = nameof(RolUsuario.Administrador))]` |
-
-Fragmento de hash/verificación para copiar:
+**2. Hash de contraseña** — [`PasswordService.cs`, líneas 18–44](../../SecureCampus.API/Services/PasswordService.cs#L18)
 
 ```csharp
 return _hasher.HashPassword(usuario, password);
@@ -223,77 +159,93 @@ var resultado = _hasher.VerifyHashedPassword(
     usuario, usuario.Password, password);
 ```
 
-Fragmento para explicar la protección del kardex:
+**3. El profesor solo modifica sus cursos** — [`CalificacionesController.cs`, líneas 43–61](../../SecureCampus.API/Controllers/CalificacionesController.cs#L43)
 
 ```csharp
-if (usuarioId != estudianteId)
+[Authorize(Roles = RolProfesor)]
+...
+if (curso.ProfesorId != UsuarioActualId)
 {
-    return Forbid();
+    return Prohibido("Solo puedes registrar calificaciones en tus propios grupos.");
 }
 ```
+
+**Cómo sacar la captura:** abre el archivo enlazado y presiona `Ctrl+G` en VS
+Code; escribe el número de línea indicado. Captura el nombre del archivo y el
+bloque completo. Usa 2 o 3 capturas si no cabe todo legible en una sola.
 
 ---
 
 # DAST — análisis dinámico de la aplicación
 
-## Diapositiva 5 — Preparar un entorno local seguro
+## Diapositiva 5 — Qué se probó en ejecución
 
-**Texto para Canva**
+**Pega en Canva**
 
-> **DAST prueba la aplicación en ejecución.** Para SecureCampus usamos la API
-> local, su definición OpenAPI/Swagger y una base SQLite aislada; así las
-> peticiones de prueba no afectan datos reales.
+> **DAST envía peticiones a una aplicación en funcionamiento.** Probamos la API
+> local de SecureCampus a través de su definición Swagger/OpenAPI. ZAP importó
+> **85 URLs** para revisar las respuestas HTTP.
 
 **Guion breve**
 
-> La API puede actualizar contraseñas al arrancar. Por eso ejecutamos las
-> pruebas en una base desechable y no en producción ni en una base con datos
-> reales.
+> El análisis fue contra localhost, no contra producción. Se usó una base
+> SQLite temporal con las migraciones aplicadas para no tocar datos del proyecto.
 
-**Pasos — Linux**
+**Evidencia exacta para la captura**
 
-1. Desde la raíz, crea/actualiza una base local temporal con las migraciones:
+- Abre [zap-console.txt](evidencias/zap-console.txt).
+- Captura las primeras dos líneas:
+  `Number of Imported URLs: 85` y `Total of 85 URLs`.
+- Esa salida es evidencia de que ZAP cargó la definición OpenAPI del backend.
 
-   ```bash
-   ConnectionStrings__DefaultConnection='Data Source=/tmp/securecampus-dast-test.db' \
-     dotnet ef database update --project SecureCampus.API
-   ```
+**Preparación reproducible — Linux**
 
-2. Inicia la API usando esa misma base:
+Desde la raíz, crea el esquema en una base desechable y arranca la API con esa
+misma base:
 
-   ```bash
-   ASPNETCORE_ENVIRONMENT=Development \
-   ConnectionStrings__DefaultConnection='Data Source=/tmp/securecampus-dast-test.db' \
-     dotnet run --project SecureCampus.API --launch-profile http
-   ```
+```bash
+ConnectionStrings__DefaultConnection='Data Source=/tmp/securecampus-dast-test.db' \
+  dotnet ef database update --project SecureCampus.API
+```
 
-3. Mantén esa terminal abierta. Confirma que Swagger responde en
-   `http://localhost:5110/swagger/v1/swagger.json`.
-4. Abre una segunda terminal para las pruebas. No cargues datos reales en esta
-   base de prueba.
+```bash
+ASPNETCORE_ENVIRONMENT=Development \
+ConnectionStrings__DefaultConnection='Data Source=/tmp/securecampus-dast-test.db' \
+  dotnet run --project SecureCampus.API --launch-profile http
+```
 
-**Evidencia:** captura de la API iniciada y de Swagger abierto. El perfil local
-está en [`launchSettings.json`](../../SecureCampus.API/Properties/launchSettings.json).
+Deja la API ejecutándose en una terminal. Swagger debe responder en
+`http://localhost:5110/swagger/v1/swagger.json`. No uses una base con datos
+reales: el inicio de la API puede actualizar contraseñas existentes.
 
 ---
 
-## Diapositiva 6 — Escaneo DAST con OWASP ZAP
+## Diapositiva 6 — Resultado del escaneo DAST con ZAP
 
-**Texto para Canva**
+**Pega en Canva**
 
-> ZAP importa las rutas OpenAPI de la API y revisa respuestas en ejecución. En
-> esta demostración usamos **Safe Mode (`-S`)**, que omite el active scan; el
-> reporte observado tuvo 0 FAIL y 2 WARN de encabezados HTTP.
+> **OWASP ZAP Safe Mode (`-S`)**
+> 85 URLs importadas · 117 PASS · **2 WARN** · 0 FAIL
+> Los avisos detectan encabezados HTTP ausentes.
 
 **Guion breve**
 
-> Con la API temporal activa, ejecuta ZAP contra Swagger. El modo seguro es
-> adecuado para esta evidencia inicial; no equivale a una prueba de penetración
-> completa.
+> ZAP no ejecutó active scan. Los WARN son señales para revisar configuración;
+> no equivalen a una vulnerabilidad explotada.
 
-**Comando — Linux con Docker**
+**Evidencia exacta para la captura**
 
-Desde la raíz del repositorio:
+1. Abre [zap-report.html](evidencias/zap-report.html) en un navegador.
+2. Captura el resumen que muestra `117 PASS`, `2 WARN` y `0 FAIL`.
+3. En el mismo reporte, captura la tabla con:
+   - `X-Content-Type-Options Header Missing` — alerta `10021`.
+   - `Cross-Origin-Resource-Policy Header Missing or Invalid` — alerta `90004`.
+   Ambas alertas aparecieron en `swagger/v1/swagger.json` y
+   `api/Auth/recuperar`; ZAP las clasificó como `WARN`, no como `FAIL`.
+4. La salida de consola equivalente está en [zap-console.txt](evidencias/zap-console.txt),
+   líneas 120–126.
+
+**Comando que produjo el reporte** — la API debe seguir ejecutándose:
 
 ```bash
 mkdir -p "$HOME/securecampus-evidencias"
@@ -306,93 +258,101 @@ docker run --rm --network host \
   -J /zap/wrk/zap-report.json
 ```
 
-El reporte HTML y JSON queda en `~/securecampus-evidencias/`. `--network host`
-permite que el contenedor en Linux alcance la API local. En Windows con Docker
-Desktop, usa `http://host.docker.internal:5110` como destino y quita
-`--network host`.
-
-**Captura:** terminal con `Total of ... URLs` y el resumen `FAIL/WARN/PASS`;
-también puedes abrir [el reporte HTML generado](evidencias/zap-report.html) y
-capturar la lista de alertas. La salida completa está en
-[zap-console.txt](evidencias/zap-console.txt).
-
-Si la terminal termina con código `2` y el resumen indica `WARN-NEW: 2` y
-`FAIL-NEW: 0`, ZAP completó el análisis y encontró avisos; no significa que el
-comando no haya funcionado.
+El `zap-report.html` que ya está dentro de este repo es el resultado guardado;
+el comando de arriba sirve para producir otro. ZAP puede terminar con código
+`2` cuando hay WARN y ningún FAIL; en este caso el análisis sí se completó.
 
 ---
 
-## Diapositiva 7 — Resultado observado y prueba HTTP
+## Diapositiva 7 — Prueba real de autenticación
 
-**Texto para Canva**
+**Pega en Canva**
 
-> En la ejecución local de ZAP se importaron 85 URLs: **117 PASS, 2 WARN y 0
-> FAIL**. También probamos una ruta administrativa sin token y obtuvimos
-> `401 Unauthorized`, como se espera para un usuario no autenticado.
+> **Prueba sin token:** `GET /api/LogsActividad`
+> Resultado observado: **401 Unauthorized**
+> La bitácora no se entrega a una petición anónima.
 
 **Guion breve**
 
-> Los dos avisos de ZAP corresponden a encabezados HTTP ausentes; son puntos de
-> hardening que hay que revisar, no una prueba automática de explotación.
+> Repetimos una petición HTTP real contra la API local sin enviar el encabezado
+> Bearer. El servidor respondió 401, como corresponde a un usuario no autenticado.
 
-**Alertas observadas**
+**Evidencia exacta para la captura**
 
-- `X-Content-Type-Options Header Missing` (`10021`).
-- `Cross-Origin-Resource-Policy Header Missing or Invalid` (`90004`).
-- Ambas se reportaron en `swagger/v1/swagger.json` y
-  `api/Auth/recuperar`. ZAP las clasificó como `WARN`, no como `FAIL`.
+- Abre [dast-401.txt](evidencias/dast-401.txt).
+- Captura la primera línea `HTTP/1.1 401 Unauthorized`; también aparece
+  `WWW-Authenticate: Bearer`.
+- Para capturar el origen del permiso, abre [`LogsActividadController.cs`, línea 15](../../SecureCampus.API/Controllers/LogsActividadController.cs#L15)
+  y muestra el atributo de autorización.
 
-**Prueba manual reproducible**
+**Fragmento exacto de código**
+
+```csharp
+[Authorize(Roles = nameof(RolUsuario.Administrador))]
+public class LogsActividadController : ControllerBase
+```
+
+**Petición que se probó**
 
 ```bash
 curl -i http://localhost:5110/api/LogsActividad
 ```
 
-Resultado observado: `HTTP 401`. La evidencia guardada está en
-[dast-401.txt](evidencias/dast-401.txt). La ruta está protegida para
-administradores en
-[`LogsActividadController.cs`](../../SecureCampus.API/Controllers/LogsActividadController.cs#L10).
-Abre el TXT y captura el comando junto con el estado HTTP.
-
 ---
 
-## Diapositiva 8 — Cobertura, límites y siguientes pruebas
+## Diapositiva 8 — Control de acceso a recursos y límite de la prueba
 
-**Texto para Canva**
+**Pega en Canva**
 
-> El escaneo DAST en modo seguro revisa respuestas accesibles, pero no sustituye
-> pruebas autenticadas por rol ni una evaluación activa. Los casos con token de
-> estudiante y acceso a recursos ajenos deben ejecutarse por separado en datos
-> ficticios.
+> SecureCampus también comprueba que el usuario solo acceda a recursos propios.
+> El código compara el ID del JWT con el ID del estudiante solicitado. **Ese caso
+> está documentado en el código, pero no se ejecutó con un usuario autenticado
+> en esta corrida de DAST.**
 
 **Guion breve**
 
-> No probamos roles con credenciales en esta ejecución porque la base temporal
-> estaba vacía. Si repetimos esa prueba, usamos usuarios ficticios, ocultamos
-> los tokens y registramos el resultado real.
+> Este es el siguiente caso dinámico recomendado: iniciar sesión con un estudiante
+> de prueba y pedir el kardex de otro. No lo reportamos como aprobado porque no
+> se ejecutó con credenciales de demostración.
 
-**Pruebas adicionales si tienes usuarios de demostración**
+**Fragmento exacto para mostrar**
 
-1. Inicia sesión en `POST /api/Auth/login` con una cuenta ficticia local.
-2. Usa el token como `Authorization: Bearer <token>` para consultar
-   `GET /api/LogsActividad` con rol estudiante; resultado esperado: `403`.
-3. Con ese mismo token, solicita el kardex de otro estudiante en
-   `GET /api/Documentos/estudiante/{id}/kardex`; resultado esperado: `403`.
-4. Captura petición y respuesta, ocultando token y datos personales. Si no
-   ejecutas una prueba, márcala como pendiente, no como aprobada.
+[`DocumentosController.cs`, método `DescargarKardex`, líneas 154–174](../../SecureCampus.API/Controllers/DocumentosController.cs#L154)
 
-**Cierre:** el escaneo ZAP reportó los dos encabezados ausentes indicados en la
-diapositiva 7. Pueden evaluarse como mejora posterior; esta guía no cambia la
-configuración de seguridad del proyecto.
+```csharp
+if (usuarioId != estudianteId)
+{
+    return Forbid();
+}
+```
+
+También se valida la propiedad del curso en
+[`CalificacionesController.cs`, líneas 53–61](../../SecureCampus.API/Controllers/CalificacionesController.cs#L53):
+
+```csharp
+if (curso.ProfesorId != UsuarioActualId)
+{
+    return Prohibido("Solo puedes registrar calificaciones en tus propios grupos.");
+}
+```
+
+**Captura:** usa VS Code con `Ctrl+G` y las líneas indicadas. Etiquétala como
+**control de autorización en el código**, no como resultado de la prueba DAST.
+Para afirmar que el caso IDOR pasó, habría que probarlo aparte con dos cuentas
+ficticias y guardar la respuesta `403`.
 
 ---
 
-## Referencias
+## Lista rápida para terminar las capturas
 
-- SAST Semgrep CLI: https://docs.semgrep.dev/getting-started/cli
-- Semgrep Community Edition: https://docs.semgrep.dev/getting-started/quickstart-ce
-- ZAP API Scan y opciones de modo seguro: https://www.zaproxy.org/docs/docker/api-scan/
-- Autenticación JWT: [`Program.cs`](../../SecureCampus.API/Program.cs)
-- Hash de contraseñas: [`PasswordService.cs`](../../SecureCampus.API/Services/PasswordService.cs)
-- Control por rol/propiedad: [`CalificacionesController.cs`](../../SecureCampus.API/Controllers/CalificacionesController.cs)
-- Endpoint administrativo usado en la prueba: [`LogsActividadController.cs`](../../SecureCampus.API/Controllers/LogsActividadController.cs)
+1. **SAST frontend:** [semgrep-frontend.txt](evidencias/semgrep-frontend.txt),
+   captura resumen `76 / 23 / 0`.
+2. **SAST API:** [semgrep-api-csharp.txt](evidencias/semgrep-api-csharp.txt),
+   captura resumen `105 / 27 / 0`.
+3. **Controles de código:** usa los enlaces y líneas de la diapositiva 4.
+4. **DAST ZAP:** [zap-report.html](evidencias/zap-report.html), captura
+   `117 PASS / 2 WARN / 0 FAIL` y los dos encabezados.
+5. **HTTP 401:** [dast-401.txt](evidencias/dast-401.txt), captura el status y
+   acompáñalo con el atributo de `LogsActividadController.cs`.
+6. No marques el caso de kardex/IDOR como ejecutado; en esta guía aparece como
+   control del código y prueba pendiente.
