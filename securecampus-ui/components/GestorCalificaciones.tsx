@@ -351,7 +351,12 @@ export default function GestorCalificaciones() {
 
         } catch (error) {
             console.error(error);
-            setMensaje({ texto: "Fallo al registrar la calificacion.", tipo: "error" });
+            setMensaje({
+                texto: error instanceof Error
+                    ? error.message
+                    : "No se pudo registrar la calificacion.",
+                tipo: "error"
+            });
         } finally {
             setGuardando(false);
         }
@@ -488,7 +493,7 @@ export default function GestorCalificaciones() {
                 )}
 
                 <div>
-                    <label htmlFor="valor" className="block text-gray-700 text-sm font-semibold mb-1">Calificacion final (0-100)</label>
+                    <label htmlFor="valor" className="block text-gray-700 text-sm font-semibold mb-1">Calificacion del parcial (1-100)</label>
                     <input 
                         id="valor"
                         type="number" 
