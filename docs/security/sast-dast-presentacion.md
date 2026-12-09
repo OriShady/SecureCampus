@@ -26,6 +26,66 @@ en la diapositiva 8.
 - [Datos del reporte ZAP — JSON](evidencias/zap-report.json)
 - [Respuesta real de la prueba sin token — TXT](evidencias/dast-401.txt)
 
+## Antes de ejecutar comandos: ¿para qué sirve Docker?
+
+Docker ejecuta **Semgrep o ZAP en un contenedor temporal**; no arranca SecureCampus
+ni instala paquetes dentro del proyecto. La API se arranca aparte con `dotnet`.
+Semgrep usa la imagen `semgrep/semgrep` y ZAP usa
+`ghcr.io/zaproxy/zaproxy:stable`; Docker descarga cada imagen la primera vez y
+después la reutiliza. **Si solo vas a abrir los reportes ya guardados, no
+necesitas Docker.**
+
+1. **Windows/macOS:** abre Docker Desktop y espera a que indique que el motor
+   está ejecutándose.
+2. **Linux:** si usas Docker Engine y el servicio no está iniciado, ejecuta:
+
+   ```bash
+   sudo systemctl start docker
+   ```
+
+3. En una terminal, comprueba que Docker está listo:
+
+   ```bash
+   docker info
+   ```
+
+   Si aparece información de `Server Version`, ya está activo. Si dice que no
+   puede conectarse al daemon, inicia Docker Desktop o el servicio de Docker y
+   repite `docker info`.
+
+En los comandos de Semgrep, `-v "$PWD:/src:ro"` comparte el código con el
+contenedor en modo **solo lectura**. `--rm` elimina el contenedor al terminar;
+no borra el código ni los reportes guardados.
+
+### Comandos rápidos de SAST
+
+Estos comandos repiten el análisis y muestran el resumen en la terminal. Se
+ejecutan desde la raíz del repositorio; no modifican el código:
+
+```bash
+docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src:ro" semgrep/semgrep semgrep scan --config=p/security-audit /src/securecampus-ui
+```
+
+```bash
+docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src:ro" semgrep/semgrep semgrep scan --config=p/csharp /src/SecureCampus.API
+```
+
+**Alternativa sin Docker:** instala Semgrep CLI una sola vez:
+
+```bash
+pipx install semgrep
+```
+
+Después ejecuta estos comandos cortos:
+
+```bash
+semgrep scan --config=p/security-audit securecampus-ui
+semgrep scan --config=p/csharp SecureCampus.API
+```
+
+Docker se necesita para las versiones `docker run`; **no** es requisito si usas
+la alternativa de Semgrep CLI.
+
 ---
 
 # SAST — análisis estático del código
@@ -82,13 +142,14 @@ en la diapositiva 8.
 3. La salida completa está guardada en ese TXT; no tienes que volver a ejecutar
    Semgrep para copiar el resultado.
 
-**Comando reproducible** — terminal en la raíz del repo, con Docker activo:
+**Comando real para repetir y guardar la salida** — terminal en la raíz del
+repo, con Docker activo:
 
 ```bash
-docker run --rm -e SEMGREP_SEND_METRICS=off \
-  -v "$PWD:/src:ro" semgrep/semgrep \
-  semgrep scan --config=p/security-audit /src/securecampus-ui
+set -o pipefail; docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src:ro" semgrep/semgrep semgrep scan --config=p/security-audit /src/securecampus-ui 2>&1 | tee docs/security/evidencias/semgrep-frontend.txt
 ```
+
+`tee` muestra la salida y la vuelve a guardar en el TXT de evidencia.
 
 ---
 
@@ -114,13 +175,13 @@ docker run --rm -e SEMGREP_SEND_METRICS=off \
    `SecureCampus.API/Controllers/`; no presentes un archivo como “hallazgo”,
    porque Semgrep no reportó hallazgos.
 
-**Comando reproducible**
+**Comando real para repetir y guardar la salida**
 
 ```bash
-docker run --rm -e SEMGREP_SEND_METRICS=off \
-  -v "$PWD:/src:ro" semgrep/semgrep \
-  semgrep scan --config=p/csharp /src/SecureCampus.API
+set -o pipefail; docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src:ro" semgrep/semgrep semgrep scan --config=p/csharp /src/SecureCampus.API 2>&1 | tee docs/security/evidencias/semgrep-api-csharp.txt
 ```
+
+`tee` muestra la salida y la vuelve a guardar en el TXT de evidencia.
 
 ---
 
@@ -214,9 +275,18 @@ ConnectionStrings__DefaultConnection='Data Source=/tmp/securecampus-dast-test.db
   dotnet run --project SecureCampus.API --launch-profile http
 ```
 
-Deja la API ejecutándose en una terminal. Swagger debe responder en
+Deja la API ejecutándose en una terminal. **Docker no inicia la API**; solo se
+usa después para ejecutar ZAP. Swagger debe responder en
 `http://localhost:5110/swagger/v1/swagger.json`. No uses una base con datos
 reales: el inicio de la API puede actualizar contraseñas existentes.
+
+Comprobación rápida desde otra terminal:
+
+```bash
+curl -I http://localhost:5110/swagger/v1/swagger.json
+```
+
+Debe responder con un estado HTTP `200`.
 
 ---
 
@@ -245,12 +315,21 @@ reales: el inicio de la API puede actualizar contraseñas existentes.
 4. La salida de consola equivalente está en [zap-console.txt](evidencias/zap-console.txt),
    líneas 120–126.
 
-**Comando que produjo el reporte** — la API debe seguir ejecutándose:
+**Comando real que produjo el reporte** — ejecútalo en otra terminal mientras
+la API sigue ejecutándose:
+
+Versión corta: muestra los resultados en la terminal, pero no crea un reporte
+HTML/JSON:
 
 ```bash
-mkdir -p "$HOME/securecampus-evidencias"
+docker run --rm --network host ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -t http://127.0.0.1:5110/swagger/v1/swagger.json -f openapi -S
+```
+
+Versión completa: crea el reporte que puedes abrir en el navegador:
+
+```bash
 docker run --rm --network host \
-  -v "$HOME/securecampus-evidencias:/zap/wrk:rw" \
+  -v "$PWD/docs/security/evidencias:/zap/wrk:rw" \
   -t ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
   -t http://127.0.0.1:5110/swagger/v1/swagger.json \
   -f openapi -S \
@@ -258,9 +337,13 @@ docker run --rm --network host \
   -J /zap/wrk/zap-report.json
 ```
 
-El `zap-report.html` que ya está dentro de este repo es el resultado guardado;
-el comando de arriba sirve para producir otro. ZAP puede terminar con código
-`2` cuando hay WARN y ningún FAIL; en este caso el análisis sí se completó.
+Este comando escribe el HTML/JSON en `docs/security/evidencias/` y reemplaza
+los reportes con el mismo nombre. `--network host` conecta el contenedor a
+`localhost` en Linux; `-v ...:rw` permite guardar los reportes; `-f openapi`
+indica el formato de Swagger y `-S` activa Safe Mode. ZAP puede terminar con
+código `2` cuando hay WARN y ningún FAIL; en este caso el análisis sí se completó.
+Estos comandos de ZAP están escritos para Linux. En Windows con Docker Desktop,
+quita `--network host` y usa `host.docker.internal` en la URL de destino.
 
 ---
 
